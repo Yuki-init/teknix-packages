@@ -1,0 +1,32 @@
+# Based on the AUR emulationstation-de PKGBUILD (Leon Styhre). RP4 Pro: aarch64, GLES renderer
+# (gallium panfrost on Mali-G77 exposes GLES 3.1 / GL 3.1, ES-DE's desktop renderer needs GL 3.3).
+pkgname=emulationstation-de
+pkgver=3.5.0
+pkgrel=1
+pkgdesc="ES-DE (EmulationStation Desktop Edition) frontend, RP4 Pro build (GLES)"
+arch=('aarch64')
+url="https://es-de.org"
+license=('MIT')
+depends=('bluez-libs' 'curl' 'ffmpeg' 'freeimage' 'freetype2' 'gettext' 'harfbuzz' 'icu' 'libgit2' 'poppler' 'pugixml' 'sdl2')
+makedepends=('cmake' 'pkgconf' 'make' 'mesa' 'libglvnd')
+source=("https://packages.es-de.org/release/${pkgver}/es-de-frontend-${pkgver}.tar.gz")
+md5sums=('5e369db5235c1c4722a2e2c8230cd978')
+
+prepare() {
+        # RP4 Pro: Arch no longer ships GLES 1 headers (GLES/gl.h); only GLES 2/3 is used.
+        sed -i 's|#include <SDL2/SDL_opengles.h>|#include <SDL2/SDL_opengles2.h>|' \
+                es-de-frontend/es-core/src/renderers/RendererOpenGL.h \
+                es-de-frontend/es-core/src/renderers/ShaderOpenGL.h
+}
+
+build() {
+        export CXXFLAGS=""
+        # RP4 Pro: ALARM libjxrglue.so (via freeimage) is underlinked against libjpegxr
+        export LDFLAGS="$LDFLAGS -Wl,--no-as-needed -ljpegxr -Wl,--as-needed"
+        cmake -DAUR_BUILD=on -DGLES=on -DCMAKE_BUILD_TYPE=Release -B es-de-frontend -S es-de-frontend
+        make -C es-de-frontend -j"$(nproc)"
+}
+
+package() {
+        make -C es-de-frontend DESTDIR="${pkgdir}" install
+}

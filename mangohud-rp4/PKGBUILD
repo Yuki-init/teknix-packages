@@ -1,0 +1,24 @@
+# RP4 Pro: MangoHud (Vulkan layer + OpenGL/EGL preload) from upstream, aarch64, no NVIDIA/X-NVCtrl, no mangoapp.
+# The AUR mangohud recipe is 0.6.9 and x86_64-only. meson fetches imgui/implot/vulkan-headers wraps itself.
+pkgname=mangohud
+pkgver=0.8.4
+pkgrel=1
+pkgdesc="Vulkan/OpenGL overlay for FPS, frametimes, CPU/GPU load (RP4 Pro build)"
+arch=('aarch64')
+url="https://github.com/flightlessmango/MangoHud"
+license=('MIT')
+depends=('dbus' 'gcc-libs' 'glibc' 'libx11' 'wayland' 'libxkbcommon' 'vulkan-icd-loader')
+makedepends=('git' 'meson' 'ninja' 'glslang' 'python-mako' 'nlohmann-json' 'libglvnd' 'vulkan-headers' 'cmake' 'pkgconf')
+source=("git+https://github.com/flightlessmango/MangoHud.git#tag=v${pkgver}")
+sha256sums=('SKIP')
+
+build() {
+  meson setup build MangoHud --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=default \
+    -Dwith_xnvctrl=disabled -Dmangoapp=false -Dmangohudctl=false -Dtests=disabled \
+    -Dinclude_doc=false -Duse_system_spdlog=disabled
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+}

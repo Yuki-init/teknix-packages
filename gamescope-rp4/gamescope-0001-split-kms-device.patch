@@ -1,0 +1,28 @@
+diff --git i/src/Backends/DRMBackend.cpp w/src/Backends/DRMBackend.cpp
+index 63dc86f..8187995 100644
+--- i/src/Backends/DRMBackend.cpp
++++ w/src/Backends/DRMBackend.cpp
+@@ -1518,7 +1518,22 @@ bool init_drm(struct drm_t *drm, int width, int height, int refresh)
+ 		}
+ 		assert(drm_dev->available_nodes & (1 << DRM_NODE_PRIMARY));
+ 		drm->device_name = strdup(drm_dev->nodes[DRM_NODE_PRIMARY]);
+-		drm_log.infof("opening DRM node '%s'", drm->device_name);
++		drmFreeDevice(&drm_dev);
++
++		// On SoCs the GPU (e.g. panfrost) and the display controller (e.g. mediatek-drm) are separate DRM
++		// devices, so the Vulkan device's primary node has no KMS. Let the session pick the KMS device then.
++		int probe_fd = open( drm->device_name, O_RDONLY | O_CLOEXEC );
++		bool is_kms = probe_fd >= 0 && drmIsKMS( probe_fd );
++		if ( probe_fd >= 0 )
++			close( probe_fd );
++		if ( !is_kms )
++		{
++			drm_log.infof("'%s' is not a KMS device (split render/display SoC), picking the KMS device instead", drm->device_name);
++			free( (void *)drm->device_name );
++			drm->device_name = nullptr;
++		}
++		else
++			drm_log.infof("opening DRM node '%s'", drm->device_name);
+ 	}
+ 	else
+ 	{

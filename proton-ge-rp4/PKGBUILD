@@ -1,0 +1,30 @@
+# GloriousEggroll's GE-Proton, aarch64 build (prebuilt release, not rebuilt). Wine, DXVK and VKD3D are native
+# arm64; x86/x86-64 Windows code is translated in-process by the FEX DLLs it ships (libarm64ecfex/libwow64fex).
+# Built on the laptop by rp4pro/build/laptop/build-proton-ge.sh. Launcher: /usr/bin/proton-ge.
+pkgname=proton-ge-rp4
+_ver=GE-Proton11-19
+pkgver=11.19
+pkgrel=1
+pkgdesc='GE-Proton (aarch64 build) with a standalone proton-ge launcher'
+url=https://github.com/GloriousEggroll/proton-ge-custom
+arch=(aarch64)
+license=(custom)
+depends=(python vulkan-icd-loader freetype2 fontconfig gnutls libx11 libxext libxrandr libxi libxcursor
+         libxinerama libxcomposite libpulse sdl2-compat)
+optdepends=('unixodbc: ODBC' 'blas: speech recognition (vosk)' 'lapack: speech recognition (vosk)')
+options=(!strip !debug !lto)
+source=("$_ver-aarch64.tar.gz::$url/releases/download/$_ver/$_ver-aarch64.tar.gz" proton-ge)
+sha512sums=('SKIP' 'SKIP')
+
+prepare() {
+  # verify against the upstream checksum file
+  curl -fsSL "$url/releases/download/$_ver/$_ver-aarch64.sha512sum" | awk '{print $1}' > expected.sha512
+  echo "$(cat expected.sha512)  $_ver-aarch64.tar.gz" | sha512sum -c -
+}
+
+package() {
+  install -d "$pkgdir"/usr/share/steam/compatibilitytools.d
+  cp -a "$srcdir/$_ver-aarch64" "$pkgdir"/usr/share/steam/compatibilitytools.d/GE-Proton
+  install -Dm755 proton-ge "$pkgdir"/usr/bin/proton-ge
+  install -Dm644 "$srcdir/$_ver-aarch64/LICENSE" "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+}

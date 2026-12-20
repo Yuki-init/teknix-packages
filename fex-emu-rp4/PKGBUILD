@@ -1,0 +1,70 @@
+# RP4 Pro build of FEX-Emu (x86/x86-64 on arm64) with host thunks for GL/Vulkan/drm, so x86 games use the
+# native Valkyrie driver. Built by rp4pro/build/laptop/build-fex.sh in the aarch64 container; the guest
+# (x86) half of the thunks is cross-compiled with clang against the x86 sysroot bind-mounted at /x86root
+# (made by 40-make-fex-rootfs.sh, which is also the guest RootFS installed at /opt/fex-rootfs).
+pkgname=fex-emu-rp4
+_tag=FEX-2612.1
+pkgver=2612.1
+pkgrel=5
+pkgdesc='Fast usermode x86 and x86-64 emulator for Arm64 (RP4 Pro build, thunks on)'
+url=https://fex-emu.com
+arch=(aarch64)
+license=(MIT)
+provides=(fex-emu)
+conflicts=(fex-emu)
+depends=(glibc gcc-libs)
+makedepends=(git cmake ninja clang lld llvm python
+             vulkan-icd-loader libglvnd mesa libdrm libx11 libxshmfence wayland alsa-lib)
+optdepends=('squashfuse: squashfs RootFS images' 'erofs-utils: EROFS RootFS images')
+backup=(usr/share/fex-emu/Config.json)
+options=(!lto !debug)
+source=("git+https://github.com/FEX-Emu/FEX#tag=$_tag" Config.json fex-0001-thunk-overlays-arch-multilib.patch
+        fex-0002-thunks-no-stack-protector.patch)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+prepare() {
+  cd FEX
+  # Thunk overlays assumed Fedora's lib64/lib layout for non-Debian rootfs; ours is Arch (lib/lib32).
+  patch -Np1 -i ../fex-0001-thunk-overlays-arch-multilib.patch
+  # Thunk calls with >= 7 args jumped to the stack canary (vkCmdPipelineBarrier, DXVK): FEX issue #5878.
+  patch -Np1 -i ../fex-0002-thunks-no-stack-protector.patch
+  # Everything except the (large) test-binary and unit-test submodules
+  local m
+  for m in $(git config -f .gitmodules --get-regexp 'submodule\..*\.path' | awk '{print $2}'); do
+    case $m in External/fex-*-tests-bins|External/Catch2) continue ;; esac
+    git submodule update --init --depth 1 "$m"
+  done
+  # FEX's x86 toolchain files never pass the sysroot to the linker (its CI uses Debian's cross gcc in /usr);
+  # point clang at /x86root so the 32/64-bit guest-thunk builds find crt*.o and libgcc there.
+  local t
+  for t in Data/CMake/toolchain_x86_64.cmake Data/CMake/toolchain_x86_32.cmake; do
+    grep -q CMAKE_SYSROOT "$t" || printf '\nif (X86_DEV_ROOTFS AND NOT X86_DEV_ROOTFS STREQUAL "/")\n  set(CMAKE_SYSROOT "${X86_DEV_ROOTFS}")\nendif()\n' >> "$t"
+  done
+}
+
+build() {
+  # TUNE_CPU defaults to 'native', which under qemu-user is the emulated CPU (Oryon) and emits ARMv8.4 LRCPC2
+  # (stlur) -> SIGILL on the MT6893. cortex-a78 = the big cores; the A55s have the same ISA (v8.2+RCpc+dotprod).
+  unset CFLAGS CXXFLAGS LDFLAGS CPPFLAGS  # aarch64 flags would leak into the x86 guest-thunk sub-build
+  [ -f /x86root/usr/include/stdio.h ] || { echo "x86 sysroot missing at /x86root"; return 1; }
+  CC=clang CXX=clang++ cmake -S FEX -B build -G Ninja \
+    -D CMAKE_INSTALL_PREFIX=/usr \
+    -D CMAKE_INSTALL_LIBDIR=lib \
+    -D CMAKE_BUILD_TYPE=Release \
+    -D TUNE_CPU=cortex-a78 \
+    -D USE_LINKER=lld \
+    -D ENABLE_LTO=True \
+    -D ENABLE_CCACHE=False \
+    -D BUILD_TESTING=False \
+    -D BUILD_FEXCONFIG=False \
+    -D BUILD_THUNKS=True \
+    -D ENABLE_CLANG_THUNKS=True \
+    -D X86_DEV_ROOTFS=/x86root
+  ninja -C build
+}
+
+package() {
+  DESTDIR="$pkgdir" ninja -C build install
+  install -Dm644 Config.json "$pkgdir"/usr/share/fex-emu/Config.json
+  install -Dm644 FEX/LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+}

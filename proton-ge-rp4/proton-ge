@@ -1,0 +1,13 @@
+#!/bin/sh
+# Run a Windows program with GE-Proton (native arm64 Wine; x86 code runs through FEX's ARM64EC/WoW64 DLLs).
+#   proton-ge <program.exe> [args]      proton-ge winecfg
+# Prefix: $PROTON_PREFIX (a directory), default ~/.local/share/proton-ge/default. One prefix per game is
+# safest: PROTON_PREFIX=~/.local/share/proton-ge/mygame proton-ge Game.exe
+P=/usr/share/steam/compatibilitytools.d/GE-Proton
+[ $# -ge 1 ] || { sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 1; }
+D=${XDG_DATA_HOME:-$HOME/.local/share}/proton-ge
+export STEAM_COMPAT_DATA_PATH="${PROTON_PREFIX:-${STEAM_COMPAT_DATA_PATH:-$D/default}}"
+export STEAM_COMPAT_CLIENT_INSTALL_PATH="${STEAM_COMPAT_CLIENT_INSTALL_PATH:-$D/steam}"
+export SteamAppId="${SteamAppId:-0}" SteamGameId="${SteamGameId:-0}"
+mkdir -p "$STEAM_COMPAT_DATA_PATH" "$STEAM_COMPAT_CLIENT_INSTALL_PATH"
+exec python3 "$P/proton" run "$@"

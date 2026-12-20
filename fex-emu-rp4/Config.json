@@ -1,0 +1,12 @@
+{
+  "Config": {
+    "RootFS": "/opt/fex-rootfs",
+    "Env": "SDL_VIDEODRIVER=x11",
+    "Env": "XDG_SESSION_TYPE=x11"
+  },
+  "ThunksDB": {
+    "GL": 1,
+    "Vulkan": 1,
+    "drm": 1
+  }
+}

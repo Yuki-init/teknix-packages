@@ -1,0 +1,17 @@
+diff --git i/Source/Tools/LinuxEmulation/LinuxSyscalls/FileManagement.cpp w/Source/Tools/LinuxEmulation/LinuxSyscalls/FileManagement.cpp
+index 7172460..b3e9379 100644
+--- i/Source/Tools/LinuxEmulation/LinuxSyscalls/FileManagement.cpp
++++ w/Source/Tools/LinuxEmulation/LinuxSyscalls/FileManagement.cpp
+@@ -86,8 +86,11 @@ void FileManager::LoadThunkDatabase(fextl::unordered_map<fextl::string, ThunkDBO
+         "/usr/lib/pressure-vessel/overrides",
+       };
+ 
++      // Arch Linux style multilib: lib/ is 64-bit (lib64 is a symlink to it) and lib32/ is 32-bit.
++      const bool RootFSIsArchMultilib = RootFSPathExists("/usr/lib32/");
++
+       // We only need to generate 32-bit or 64-bit depending on the operating mode.
+-      const auto ArchPrefix = Is64BitMode() ? "lib64" : "lib";
++      const auto ArchPrefix = RootFSIsArchMultilib ? (Is64BitMode() ? "lib" : "lib32") : (Is64BitMode() ? "lib64" : "lib");
+ 
+       for (auto Prefix : LibPrefixes) {
+         PathPrefixes.emplace_back(fextl::fmt::format("{}/{}", Prefix, ArchPrefix));

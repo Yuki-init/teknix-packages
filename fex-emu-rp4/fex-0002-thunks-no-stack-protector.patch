@@ -1,0 +1,15 @@
+diff --git i/ThunkLibs/include/common/Guest.h w/ThunkLibs/include/common/Guest.h
+index 2e97dbb..a6be95a 100644
+--- i/ThunkLibs/include/common/Guest.h
++++ w/ThunkLibs/include/common/Guest.h
+@@ -109,7 +109,9 @@ inline bool IsLibLoaded(const char* libname) {
+ // Other than reading the thunk address from `r11`, this is equivalent to the
+ // fexfn_pack_* functions generated for global API functions.
+ template<auto Thunk, typename Result, typename... Args>
+-inline Result CallHostFunction(Args... args) {
++// RP4: no stack protector, or its prologue loads the canary into r11 (the host callee address) for >= 7 args.
++// FEX issue #5878; Arch clang enables -fstack-protector-strong by default.
++__attribute__((no_stack_protector)) inline Result CallHostFunction(Args... args) {
+ #ifndef ARCHITECTURE_arm64
+ #if __SIZEOF_POINTER__ == 8
+   // This magic incantation of using a register variable with an empty asm block is necessary for correct operation!
