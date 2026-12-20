@@ -1,0 +1,81 @@
+#!/bin/bash
+# Puts TekNix's branding where Omarchy's desktop shows its own. Run by a pacman hook after omarchy, omarchy-settings
+# or teknix-branding is installed or upgraded; safe to run again at any time. Colours are not set here: the art is
+# drawn in the theme's palette, as Omarchy's is.
+#   identity     /etc/os-release (and Omarchy's copy it restores from), /etc/issue
+#   ASCII art    logo.txt (screensaver), icon.txt (About), logo.svg; each user's copy too while it is still Omarchy's
+#   text         "Omarchy" -> "TekNix" in the translations (values only, keys untouched) and the shell plugins' names
+#   bar button   the menu button shows TekNix instead of Omarchy's glyph
+#   About box    OS line: TekNix and its version; next line: the device (/etc/teknix/board.conf)
+#   startup      the wordmark on the desktop's startup screen
+# Left as they are: command names (omarchy-*), and messages Omarchy's own tools print in a terminal.
+# TEKNIX_ROOT=<dir> works on a mounted root instead of /.
+set -uo pipefail
+R=${TEKNIX_ROOT:-}
+B=$R/usr/share/teknix/branding
+O=$R/usr/share/omarchy
+status=0
+warn() { echo "teknix-rebrand: $*" >&2; status=1; }
+
+# --- identity
+rm -f "$R/etc/os-release"; install -m 0644 "$B/os-release" "$R/etc/os-release"
+[ -d "$O/etc-overrides" ] && install -m 0644 "$B/os-release" "$O/etc-overrides/os-release"
+printf 'TekNix \\r (\\l)\n\n' > "$R/etc/issue"
+
+if [ ! -d "$O" ]; then
+  echo "teknix-rebrand: Omarchy is not installed; identity only"
+  exit $status
+fi
+
+# --- ASCII art. A user's copy is replaced only while it is still Omarchy's art: custom art stays.
+for pair in logo.txt:screensaver.txt icon.txt:about.txt; do
+  src=${pair%%:*} user=${pair#*:}
+  if [ -f "$O/$src" ] && ! cmp -s "$O/$src" "$B/$src"; then
+    for f in "$R"/home/*/.config/omarchy/branding/"$user" "$R/etc/skel/.config/omarchy/branding/$user"; do
+      [ -f "$f" ] && cmp -s "$f" "$O/$src" && cat "$B/$src" > "$f"   # cat keeps the file's owner and mode
+    done
+  fi
+  install -m 0644 "$B/$src" "$O/$src"
+done
+install -m 0644 "$B/logo.svg" "$O/logo.svg"
+
+# --- text: string values only (keys are lookup ids), and never a plugin's author
+JQ='def fix: if type == "object" then with_entries(if .key == "author" then . else .value |= fix end)
+            elif type == "array" then map(fix)
+            elif type == "string" then gsub("\\bAn Omarchy"; "A TekNix") | gsub("\\ban Omarchy"; "a TekNix") | gsub("Omarchy"; "TekNix")
+            else . end; fix'
+while IFS= read -r -d '' f; do
+  grep -q Omarchy "$f" || continue
+  t=$(mktemp "$f.XXXXXX") || { warn "cannot write next to $f"; continue; }
+  if jq --indent 2 "$JQ" "$f" > "$t"; then chmod 0644 "$t"; mv -f "$t" "$f"; else rm -f "$t"; warn "jq failed on $f"; fi
+done < <(find "$O/default/i18n" "$O/shell" -name '*.json' -print0 2>/dev/null)
+
+# --- bar button
+q=$O/shell/plugins/menu/BarWidget.qml
+if [ -f "$q" ]; then
+  sed -i -e 's|^\(\s*text: \)"\\ue900"$|\1"TekNix"|' -e '/^\s*fontFamily: "omarchy"$/d' "$q"
+  grep -q 'text: "TekNix"' "$q" || warn "menu button not changed: $q has a new layout"
+fi
+
+# --- About box
+ff=$R/etc/fastfetch/config.jsonc
+if [ -f "$ff" ]; then
+  sed -i -e 's|"key": "\\ue900 OS"|"key": "\\uf17c OS"|' \
+         -e 's|"text": "version=$(omarchy-version) \&\& echo \\"Omarchy $version\\""|"text": "echo \\"TekNix $(cat /usr/share/teknix/version)\\""|' \
+         -e 's|"key": "│ ├󰘬",|"key": "│ ├󰊴",|' \
+         -e 's|"text": "omarchy-version-branch"|"text": ". /etc/teknix/board.conf 2>/dev/null; echo \\"${BOARD_NAME:-}\\""|' "$ff"
+  grep -q 'TekNix $(cat /usr/share/teknix/version)' "$ff" || warn "About OS line not changed: $ff has a new layout"
+fi
+
+# --- startup screen wordmark
+lq=$O/default/splash/ui/Logo.qml
+if [ -f "$lq" ]; then
+  { read -r w h; read -r path; } < "$B/wordmark.path"
+  sed -i -e "s|^\(\s*readonly property string wordmarkPath: \)\".*\"$|\1\"$path\"|" \
+         -e "s|Qt.size(logo.width / [0-9.]*, logo.height / [0-9.]*)|Qt.size(logo.width / $w, logo.height / $h)|" \
+         -e "s|^  width: [0-9]*$|  width: $(( 190 * w / h ))|" -e "s|^  height: [0-9]*$|  height: 190|" "$lq"
+  grep -q "Qt.size(logo.width / $w, logo.height / $h)" "$lq" && grep -qF "$path" "$lq" ||
+    warn "startup wordmark not changed: $lq has a new layout"
+fi
+
+exit $status

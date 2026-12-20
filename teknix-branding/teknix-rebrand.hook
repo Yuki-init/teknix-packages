@@ -1,0 +1,14 @@
+# Omarchy's packages put their own name back on every install or upgrade (omarchy-settings rewrites /etc/os-release
+# from its scriptlet), so the TekNix branding goes back on after every transaction that touches them.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = omarchy
+Target = omarchy-settings
+Target = teknix-branding
+
+[Action]
+Description = Applying TekNix branding...
+When = PostTransaction
+Exec = /usr/bin/teknix-rebrand
