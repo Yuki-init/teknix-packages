@@ -1,0 +1,24 @@
+# Wallpapers TekNix replaces: path under /usr/share/omarchy/themes (TekNix's copy: backgrounds/<path>).
+# Drawn from the theme's colours, so they replace any version of the file; a path followed by a sha256 is
+# a picture made from Omarchy's file and replaces only that exact file. Made by make-backgrounds.py.
+catppuccin-latte/backgrounds/omarchy.webp
+catppuccin/backgrounds/omarchy.webp
+ethereal/backgrounds/omarchy.webp
+everforest/backgrounds/omarchy.webp
+flexoki-light/backgrounds/2-omarchy.webp
+gruvbox/backgrounds/omarchy.webp
+hackerman/backgrounds/omarchy.webp
+jade-horse/backgrounds/omarchy.webp
+kanagawa/backgrounds/omarchy.webp
+lumon/backgrounds/omarchy.webp
+lupine/backgrounds/06-omarchy.webp
+matte-black/backgrounds/omarchy.webp
+miasma/backgrounds/omarchy.webp
+nord/backgrounds/omarchy.webp
+retro-82/backgrounds/omarchy.webp
+ristretto/backgrounds/omarchy.webp
+rose-pine/backgrounds/3-omarchy-plants.webp  1cf5444e546016a26c8d0335fe0743a21f0499820f41444a8d95e2fe4c65dca1
+rose-pine/backgrounds/omarchy.webp
+tokyo-night/backgrounds/omarchy.webp
+vantablack/backgrounds/omarchy.webp
+white/backgrounds/omarchy.webp

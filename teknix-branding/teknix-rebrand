@@ -8,6 +8,8 @@
 #   bar button   the menu button shows T instead of Omarchy's glyph
 #   About box    OS line: TekNix and its version; next line: the device (/etc/teknix/board.conf)
 #   startup      the wordmark on the desktop's startup screen
+#   wallpapers   the themes' "omarchy" wallpapers (Omarchy's wordmark) -> TekNix's wordmark in the theme's colours
+#                (backgrounds.list); users' copies of the current theme too
 # Left as they are: command names (omarchy-*), and messages Omarchy's own tools print in a terminal.
 # TEKNIX_ROOT=<dir> works on a mounted root instead of /.
 set -uo pipefail
@@ -77,6 +79,27 @@ if [ -f "$lq" ]; then
          -e "s|^  width: [0-9]*$|  width: $(( 190 * w / h ))|" -e "s|^  height: [0-9]*$|  height: 190|" "$lq"
   grep -q "Qt.size(logo.width / $w, logo.height / $h)" "$lq" && grep -qF "$path" "$lq" ||
     warn "startup wordmark not changed: $lq has a new layout"
+fi
+
+# --- theme wallpapers (backgrounds.list): one drawn from the theme's colours replaces any version of the file; a
+#     picture made from Omarchy's file (listed with its sha256) replaces only that exact file, and a changed upstream
+#     picture is left alone with a warning (make-backgrounds.py makes a new one). Each user's current theme too.
+if [ -f "$B/backgrounds.list" ] && [ -d "$O/themes" ]; then
+  while read -r rel sha; do
+    case $rel in ''|\#*) continue ;; esac
+    ours=$B/backgrounds/$rel
+    for f in "$O/themes/$rel" "$R"/home/*/.local/state/omarchy/current/theme/backgrounds/"$(basename "$rel")"; do
+      [ -f "$f" ] || continue
+      # a user's current theme holds one theme's wallpapers: only the theme this entry belongs to
+      case $f in "$R"/home/*) [ "$(cat "${f%/theme/backgrounds/*}/theme.name" 2>/dev/null)" = "${rel%%/*}" ] || continue ;; esac
+      cmp -s "$f" "$ours" && continue
+      if [ -z "$sha" ] || [ "$(sha256sum < "$f" | cut -d' ' -f1)" = "$sha" ]; then
+        cat "$ours" > "$f"      # cat keeps the file's owner and mode
+      elif [ "$f" = "$O/themes/$rel" ]; then
+        warn "wallpaper not changed: $f is not the picture TekNix's copy was made from"
+      fi
+    done
+  done < "$B/backgrounds.list"
 fi
 
 exit $status

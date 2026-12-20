@@ -1,11 +1,13 @@
 # Omarchy's packages put their own name back on every install or upgrade (omarchy-settings rewrites /etc/os-release
-# from its scriptlet), so the TekNix branding goes back on after every transaction that touches them.
+# from its scriptlet, omarchy-themes-backgrounds its wallpapers), so the TekNix branding goes back on after every
+# transaction that touches them.
 [Trigger]
 Operation = Install
 Operation = Upgrade
 Type = Package
 Target = omarchy
 Target = omarchy-settings
+Target = omarchy-themes-backgrounds
 Target = teknix-branding
 
 [Action]

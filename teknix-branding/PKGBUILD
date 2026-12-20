@@ -1,19 +1,21 @@
 # TekNix branding over Omarchy's desktop: ASCII art, names, os-release. See teknix-rebrand for what it changes.
 pkgname=teknix-branding
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc="TekNix branding for the Omarchy desktop (ASCII art in the theme's colours)"
 arch=(any)
 license=(MIT)
 depends=(jq sed coreutils findutils diffutils)
-source=(teknix-rebrand teknix-rebrand.hook os-release.in logo.txt icon.txt logo.svg wordmark.path)
-sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
+source=(teknix-rebrand teknix-rebrand.hook os-release.in logo.txt icon.txt logo.svg wordmark.path backgrounds.list)
+sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
 
 package() {
   install -Dm755 teknix-rebrand "$pkgdir/usr/bin/teknix-rebrand"
   install -Dm644 teknix-rebrand.hook "$pkgdir/usr/share/libalpm/hooks/95-teknix-rebrand.hook"
   local b="$pkgdir/usr/share/teknix/branding"
-  install -Dm644 -t "$b" logo.txt icon.txt logo.svg wordmark.path
+  install -Dm644 -t "$b" logo.txt icon.txt logo.svg wordmark.path backgrounds.list
+  # the themes' wallpapers with TekNix's wordmark (make-backgrounds.py), not a makepkg source: a folder tree
+  (cd "$startdir" && find backgrounds -name '*.webp' -exec install -Dm644 {} "$b/{}" \;)
   sed "s/@VERSION@/$pkgver/" os-release.in > "$b/os-release"
   echo "$pkgver" > "$pkgdir/usr/share/teknix/version"
 }
