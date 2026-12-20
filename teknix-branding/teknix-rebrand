@@ -5,7 +5,7 @@
 #   identity     /etc/os-release (and Omarchy's copy it restores from), /etc/issue
 #   ASCII art    logo.txt (screensaver), icon.txt (About), logo.svg; each user's copy too while it is still Omarchy's
 #   text         "Omarchy" -> "TekNix" in the translations (values only, keys untouched) and the shell plugins' names
-#   bar button   the menu button shows TekNix instead of Omarchy's glyph
+#   bar button   the menu button shows T instead of Omarchy's glyph
 #   About box    OS line: TekNix and its version; next line: the device (/etc/teknix/board.conf)
 #   startup      the wordmark on the desktop's startup screen
 # Left as they are: command names (omarchy-*), and messages Omarchy's own tools print in a terminal.
@@ -53,8 +53,9 @@ done < <(find "$O/default/i18n" "$O/shell" -name '*.json' -print0 2>/dev/null)
 # --- bar button
 q=$O/shell/plugins/menu/BarWidget.qml
 if [ -f "$q" ]; then
-  sed -i -e 's|^\(\s*text: \)"\\ue900"$|\1"TekNix"|' -e '/^\s*fontFamily: "omarchy"$/d' "$q"
-  grep -q 'text: "TekNix"' "$q" || warn "menu button not changed: $q has a new layout"
+  # Omarchy's glyph (or the word TekNix, from 0.1.0) -> T, in the bar's font
+  sed -i -e 's#^\(\s*text: \)"\(\\ue900\|TekNix\)"$#\1"T"#' -e '/^\s*fontFamily: "omarchy"$/d' "$q"
+  grep -q 'text: "T"$' "$q" || warn "menu button not changed: $q has a new layout"
 fi
 
 # --- About box

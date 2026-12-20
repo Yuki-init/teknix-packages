@@ -1,7 +1,7 @@
 # TekNix branding over Omarchy's desktop: ASCII art, names, os-release. See teknix-rebrand for what it changes.
 pkgname=teknix-branding
-pkgver=0.1.0
-pkgrel=2
+pkgver=0.1.1
+pkgrel=1
 pkgdesc="TekNix branding for the Omarchy desktop (ASCII art in the theme's colours)"
 arch=(any)
 license=(MIT)
