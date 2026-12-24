@@ -1,0 +1,35 @@
+# Skyscraper (Gemba's fork): command-line game scraper, run on the device over SSH. Writes ES-DE game lists and
+# ~/ES-DE/downloaded_media, which teknix-pegasus-sync turns into Pegasus artwork. Based on the AUR skyscraper-git
+# PKGBUILD (Young Acinonyx), pinned to a release. Qt 5 (qmake-qt5).
+pkgname=skyscraper
+pkgver=3.21.2
+pkgrel=1
+pkgdesc="Powerful and versatile game scraper (Gemba's fork)"
+arch=('aarch64')
+url="https://github.com/Gemba/skyscraper"
+license=('GPL-3.0-only')
+depends=('qt5-base')
+makedepends=('git')
+optdepends=('python-pandas: the scraper-data maintenance scripts')
+source=("skyscraper::git+https://github.com/Gemba/skyscraper.git#tag=${pkgver}")
+sha256sums=('SKIP')
+
+prepare() {
+        cd skyscraper
+        sed -i 's_$${PREFIX}/bin_$${PREFIX}/usr/bin_g' skyscraper.pro
+        sed -i 's_/usr/local/bin_/usr/bin_g; s_/usr/local/etc_/etc_g' \
+                supplementary/scraperdata/peas_and_idmap_verify.py \
+                supplementary/scraperdata/check_screenscraper_json_to_idmap.py
+        sed -i 's_/usr/local/bin_/usr/bin_g' supplementary/bash-completion/Skyscraper.bash
+}
+
+build() {
+        cd skyscraper
+        PREFIX=/ qmake-qt5
+        make -j"$(nproc)"
+}
+
+package() {
+        cd skyscraper
+        make INSTALL_ROOT="$pkgdir/" DESTDIR="$pkgdir/" install
+}

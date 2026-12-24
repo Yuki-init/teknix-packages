@@ -1,0 +1,31 @@
+# Pegasus themes for TekNix, each pinned to an upstream commit, installed to /usr/share/pegasus-frontend/themes
+# (Pegasus lists them under Settings > Theme). Based on the AUR pegasus-frontend-theme-*-git packages.
+# Licences differ: gameOS, shinretro, Library GPL-3.0; Sleipnir CC BY-NC-SA 4.0; Flixnet has no licence file
+# (fine on our own devices, keep it out of any image that is published).
+pkgname=pegasus-themes
+pkgver=20261224
+pkgrel=1
+pkgdesc="Pegasus themes: gameOS, Sleipnir, shinretro, Library, Flixnet"
+arch=('any')
+url="https://pegasus-frontend.org/tools/themes/"
+license=('GPL-3.0-or-later' 'CC-BY-NC-SA-4.0' 'LicenseRef-unlicensed')
+depends=('pegasus-frontend')
+makedepends=('git')
+_themes=(
+  "gameOS::https://github.com/PlayingKarrde/gameOS.git#commit=7a5a5223ff7371d0747a7c5d3a3b8f2f5e36b4f2"
+  "retromega-sleipnir::https://github.com/y-muller/retromega-sleipnir.git#commit=31da1ac9735dd184d6ec7e1003bd271a92d703a3"
+  "shinretro::https://github.com/TigraTT-Driver/shinretro.git#commit=6718e747e6ac39ed5613b0af2de3083769ae0dbc"
+  "library::https://github.com/Fr75s/library.git#commit=dd44cb3c00ca14b1bc8eaadb96f385a09b372984"
+  "flixnet::https://github.com/mmatyas/pegasus-theme-flixnet.git#commit=5dad67333612cfa347a065000f26725edfde6069"
+)
+source=("${_themes[@]/::/::git+}")
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+        install -dm755 "$pkgdir/usr/share/pegasus-frontend/themes"
+        for t in "${_themes[@]}"; do
+                n=${t%%::*}
+                cp -r --no-preserve=mode,ownership "$srcdir/$n" "$pkgdir/usr/share/pegasus-frontend/themes/$n"
+                rm -rf "$pkgdir/usr/share/pegasus-frontend/themes/$n/.git"
+        done
+}

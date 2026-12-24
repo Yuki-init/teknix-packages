@@ -13,6 +13,8 @@ from the Arch Linux ARM repos or doesn't work there as packaged, plus TekNix's o
 | `fex-emu-rp4` | fex-emu-rp4 | FEX, x86 emulation for PC games |
 | `proton-ge-rp4` | proton-ge-rp4 | Proton GE for FEX |
 | `pegasus-frontend` | pegasus-frontend | Pegasus frontend (Qt 5) |
+| `pegasus-themes` | pegasus-themes | Pegasus themes: gameOS, Sleipnir, shinretro, Library, Flixnet |
+| `skyscraper` | skyscraper | Skyscraper game scraper (artwork for ES-DE and Pegasus, teknix-scrape) |
 | `wvkbd` | wvkbd | On-screen keyboard |
 | `teknix-branding` | teknix-branding | TekNix names, logos and wallpapers |
 
