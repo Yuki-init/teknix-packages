@@ -1,0 +1,46 @@
+# Pegasus frontend for TekNix (aarch64), based on the AUR pegasus-frontend-git PKGBUILD (Severin Kaderli).
+# Pinned to upstream's "continuous" release (alpha16-113). Built against Qt 5.15: the CMake build prefers Qt 6 when
+# it finds it, but the Qt 6 port is unfinished upstream and most themes import QtGraphicalEffects (Qt 5 only).
+# Gamepads go through SDL2 (qt5-gamepad is not in the Arch ARM repos).
+pkgname=pegasus-frontend
+_commit=3702598cf973c9573645b0ea732abad004427dc3
+pkgver=0.16.113
+pkgrel=1
+pkgdesc="Pegasus, a customizable graphical frontend for launching games (TekNix build)"
+arch=('aarch64')
+url="https://pegasus-frontend.org/"
+license=('GPL-3.0-or-later')
+depends=('qt5-base' 'qt5-declarative' 'qt5-graphicaleffects' 'qt5-imageformats' 'qt5-multimedia'
+         'qt5-quickcontrols' 'qt5-quickcontrols2' 'qt5-svg' 'sdl2'
+         'gst-libav' 'gst-plugins-good')
+makedepends=('git' 'cmake' 'qt5-tools')
+optdepends=('polkit: reboot and shutdown from the menu')
+source=("pegasus-frontend::git+https://github.com/mmatyas/pegasus-frontend.git#commit=${_commit}"
+        "git+https://github.com/mmatyas/pegasus-frontend-translations.git"
+        "git+https://github.com/mmatyas/pegasus-theme-grid.git"
+        "git+https://github.com/mmatyas/SortFilterProxyModel.git")
+md5sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+prepare() {
+        cd pegasus-frontend
+        git submodule init
+        git config submodule.lang.url "$srcdir/pegasus-frontend-translations"
+        git config submodule.src/themes/pegasus-theme-grid.url "$srcdir/pegasus-theme-grid"
+        git config submodule.thirdparty/SortFilterProxyModel.url "$srcdir/SortFilterProxyModel"
+        git -c protocol.file.allow=always submodule update
+}
+
+build() {
+        cmake -B build -S pegasus-frontend \
+                -DCMAKE_BUILD_TYPE=Release \
+                -DCMAKE_INSTALL_PREFIX=/usr \
+                -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON \
+                -DPEGASUS_USE_SDL2_GAMEPAD=ON \
+                -DPEGASUS_USE_SDL2_POWER=ON \
+                -DPEGASUS_ENABLE_APNG=OFF
+        cmake --build build -j"$(nproc)"
+}
+
+package() {
+        DESTDIR="$pkgdir" cmake --install build
+}

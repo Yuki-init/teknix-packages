@@ -1,0 +1,27 @@
+# TekNix packages
+
+Recipes (PKGBUILDs) for the packages TekNix builds itself: patched or device-tuned builds of software that is missing
+from the Arch Linux ARM repos or doesn't work there as packaged, plus TekNix's own packages. The TekNix image builder
+(the `teknix` repo) installs the newest build of each with `pacman -U`, as each layer's `local-packages.txt` lists.
+
+| Recipe | Package | What it is |
+|---|---|---|
+| `es-de-rp4` | emulationstation-de | ES-DE frontend, GL ES renderer |
+| `freeimage` | freeimage | Image library for ES-DE |
+| `gamescope-rp4` | gamescope | Gamescope, patched for the RP4 Pro |
+| `mangohud-rp4` | mangohud | Performance overlay |
+| `fex-emu-rp4` | fex-emu-rp4 | FEX, x86 emulation for PC games |
+| `proton-ge-rp4` | proton-ge-rp4 | Proton GE for FEX |
+| `pegasus-frontend` | pegasus-frontend | Pegasus frontend (Qt 5) |
+| `wvkbd` | wvkbd | On-screen keyboard |
+| `teknix-branding` | teknix-branding | TekNix names, logos and wallpapers |
+
+## Building
+
+```
+./build.sh <recipe> [packages from out/ to install first]     e.g.  ./build.sh es-de-rp4 freeimage
+```
+
+Builds run with makepkg in the Arch Linux ARM build container (`TEKNIX_TOOLCHAIN`, default: the RP4 project's
+container) through systemd-nspawn, so they need sudo. Packages go to `out/`, logs to `log/`. Both are left out of git.
+The TekNix image builder finds the packages through `TEKNIX_PACKAGES`, default `../teknix-packages/out`.
