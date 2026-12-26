@@ -29,3 +29,10 @@ from the Arch Linux ARM repos or doesn't work there as packaged, plus TekNix's o
 Builds run with makepkg in the Arch Linux ARM build container (`TEKNIX_TOOLCHAIN`, default: the RP4 project's
 container) through systemd-nspawn, so they need sudo. Packages go to `out/`, logs to `log/`. Both are left out of git.
 The TekNix image builder finds the packages through `TEKNIX_PACKAGES`, default `../teknix-packages/out`.
+
+## Licence
+
+The recipes (PKGBUILDs, build.sh, and TekNix's own files such as the teknix-frontends scripts) are GPL-2.0-or-later:
+see [COPYING](COPYING). Patches to other projects take that project's licence (e.g. SimpleMenu's are GPL-3.0, as
+SimpleMenu is), and each package's `license=` names what it builds. `freeimage` is Arch's recipe, under its own
+REUSE notice.
