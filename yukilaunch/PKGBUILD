@@ -1,0 +1,26 @@
+# YukiLaunch: a game launcher for TekNix handhelds (C++ / Qt 6 Quick, GL ES 2, SDL3 gamepads) that reads ES-DE's
+# systems, gamelists and media. Source: https://github.com/Yuki-init/YukiLaunch, pinned by commit.
+# The TekNix frontend wrapper is teknix-frontend-yukilaunch (teknix-frontends).
+pkgname=yukilaunch
+pkgver=0.1.0
+pkgrel=3
+pkgdesc="Game launcher for handhelds: one layout from 640x480 to 1440p, dual-screen aware, reads ES-DE's data"
+arch=(aarch64)
+url="https://github.com/Yuki-init/YukiLaunch"
+license=(MIT)
+depends=(qt6-base qt6-declarative qt6-svg qt6-imageformats qt6-wayland sdl3)  # imageformats: WebP art in ES-DE themes
+makedepends=(cmake git)
+_commit=deeea5c13f9b9072d95918e5e6ecd3b0de203de3
+source=("yukilaunch-$pkgver::git+https://github.com/Yuki-init/YukiLaunch.git#commit=$_commit")
+md5sums=(SKIP)
+
+build() {
+  cmake -S "yukilaunch-$pkgver" -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 -t "$pkgdir/usr/share/doc/yukilaunch" "yukilaunch-$pkgver/README.md" "yukilaunch-$pkgver/docs/DESIGN.md"
+  install -Dm644 "yukilaunch-$pkgver/packaging/teknix/rgds-config.ini" "$pkgdir/usr/share/yukilaunch/rgds-config.ini"
+}

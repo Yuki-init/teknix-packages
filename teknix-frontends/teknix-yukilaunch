@@ -1,0 +1,9 @@
+#!/bin/sh
+# YukiLaunch as the handheld front end (TEKNIX_FRONTEND=teknix-yukilaunch, teknix-tools > Frontend). It reads the
+# ES-DE setup itself (systems, launch commands, gamelists, media in ~/ES-DE); on devices without ES-DE, ES-DE's
+# system files come from teknix-frontend-common. Quitting it ends the session, which starts it again.
+[ -f /usr/share/es-de/resources/systems/linux/es_systems.xml ] ||
+	export ESDE_RESOURCES_DIR=/usr/share/teknix/es-de/resources
+# native Wayland under sway or gamescope; Qt Quick's GL ES renderer (Panfrost, Valkyrie GL)
+export QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-wayland} QSG_RHI_BACKEND=${QSG_RHI_BACKEND:-opengl}
+exec yukilaunch "$@"
