@@ -1,0 +1,17 @@
+diff --git a/simplemenu/src/logic/config.c b/simplemenu/src/logic/config.c
+index 15806a4..4132705 100644
+--- a/simplemenu/src/logic/config.c
++++ b/simplemenu/src/logic/config.c
+@@ -432,6 +432,12 @@ void loadTheme(char *theme) {
+ 
+ 		value = ini_get(themeConfig, "GENERAL", "font_size");
+ 		fontSize = atoifgl(value);
++		// TekNix: SIMPLEMENU_FONT_SCALE=<percent> resizes the game list's text, in every theme
++		const char *fontScale = getenv("SIMPLEMENU_FONT_SCALE");
++		if (fontScale != NULL && atoi(fontScale) >= 25 && atoi(fontScale) <= 400) {
++			fontSize = fontSize * atoi(fontScale) / 100;
++			if (fontSize < 6) fontSize = 6;
++		}
+ 
+ 		value = ini_get(themeConfig, "GENERAL", "text1_font_size");
+ 		text1FontSize = atoi (value);

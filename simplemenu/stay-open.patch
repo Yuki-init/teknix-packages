@@ -1,0 +1,31 @@
+diff --git a/simplemenu/src/logic/logic.c b/simplemenu/src/logic/logic.c
+index 3d7bd33..8c8463d 100644
+--- a/simplemenu/src/logic/logic.c
++++ b/simplemenu/src/logic/logic.c
+@@ -410,17 +410,20 @@ void executeCommandPC (char *executable, char *fileToBeExecutedWithFullPath) {
+ 		strcat(exec, fileToBeExecutedWithFullPath);
+ 		strcat(exec, "\"");
+ 		logMessage("INFO","executeCommand",exec);
+-		freeResources();
++		// TekNix: stay open while the game runs (as Pegasus does under gamescope, which gives the focus back when the
++		// game ends). Upstream freed everything here (freeResources: themes, sections, fonts, SDL) but rebuilt only
++		// the display and fonts afterwards, so the next screen used freed sections: "free(): invalid size".
+ 		int ret = system(exec);
+ 		if(ret == -1) {
+ 			logMessage("ERROR","executeCommand","Error executing emulator");
+ 		}
+ 		free(exec);
+-		initializeDisplay();
+-		setupKeys();
+-		enableKeyRepeat();
+-		initializeFonts();
+-		initializeSettingsFonts();
++		SDL_Event pending;
++		while (SDL_PollEvent(&pending)) {
++			// input from while the game ran is not for us
++		}
++		SDL_EnableKeyRepeat(250, 80);
++		refreshRequest = 1;
+ #endif
+ }
+ 

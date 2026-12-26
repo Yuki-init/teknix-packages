@@ -1,0 +1,17 @@
+diff --git a/simplemenu/src/logic/graphics.c b/simplemenu/src/logic/graphics.c
+index c12ff85..16e4d16 100644
+--- a/simplemenu/src/logic/graphics.c
++++ b/simplemenu/src/logic/graphics.c
+@@ -1110,8 +1110,10 @@ void initializeDisplay() {
+ 		windowW = 640;
+ 		windowH = 480;
+ 	}
+-	// Logical resolution stays at 320x240 as before
+-	SCREEN_HEIGHT = 240;
++	// Logical resolution: 320x240 as before, or 640x480 when SIMPLEMENU_HEIGHT=480 (TekNix): themes come from
++	// ~/.simplemenu/themes/<w>x<h>/, so this also picks the 640x480 ones
++	const char *wantedHeight = getenv("SIMPLEMENU_HEIGHT");
++	SCREEN_HEIGHT = (wantedHeight != NULL && atoi(wantedHeight) == 480) ? 480 : 240;
+ 	SCREEN_WIDTH = (SCREEN_HEIGHT/3)*4;
+ 	SCREEN_RATIO = (double)SCREEN_WIDTH/SCREEN_HEIGHT;
+ 

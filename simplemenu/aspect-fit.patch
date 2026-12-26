@@ -1,0 +1,22 @@
+diff --git a/simplemenu/src/logic/graphics.c b/simplemenu/src/logic/graphics.c
+index c12ff85..28ee779 100644
+--- a/simplemenu/src/logic/graphics.c
++++ b/simplemenu/src/logic/graphics.c
+@@ -1183,11 +1183,15 @@ void refreshScreen() {
+ 		if (displayScreen->w == SCREEN_WIDTH && displayScreen->h == SCREEN_HEIGHT) {
+ 			SDL_BlitSurface(screen, NULL, displayScreen, NULL);
+ 		} else {
++			// TekNix: keep the 4:3 picture's shape (black bars on a wide screen) instead of stretching it
+ 			double zoomx = (double)displayScreen->w / (double)SCREEN_WIDTH;
+ 			double zoomy = (double)displayScreen->h / (double)SCREEN_HEIGHT;
+-			SDL_Surface *scaled = zoomSurface(screen, zoomx, zoomy, 1);
++			double zoom = zoomx < zoomy ? zoomx : zoomy;
++			SDL_Surface *scaled = zoomSurface(screen, zoom, zoom, 1);
+ 			if (scaled != NULL) {
+-				SDL_BlitSurface(scaled, NULL, displayScreen, NULL);
++				SDL_Rect dst = { (Sint16)((displayScreen->w - scaled->w) / 2), (Sint16)((displayScreen->h - scaled->h) / 2), 0, 0 };
++				SDL_FillRect(displayScreen, NULL, SDL_MapRGB(displayScreen->format, 0, 0, 0));
++				SDL_BlitSurface(scaled, NULL, displayScreen, &dst);
+ 				SDL_FreeSurface(scaled);
+ 			}
+ 		}

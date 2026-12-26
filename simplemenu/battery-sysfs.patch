@@ -1,0 +1,58 @@
+diff --git a/simplemenu/src/logic/system_logic_od.c b/simplemenu/src/logic/system_logic_od.c
+index 280e4a4..190fd01 100644
+--- a/simplemenu/src/logic/system_logic_od.c
++++ b/simplemenu/src/logic/system_logic_od.c
+@@ -1,3 +1,6 @@
++#include <glob.h>
++#include <limits.h>
++#include <string.h>
+ //for soundcard
+ 
+ #include <fcntl.h> //for battery
+@@ -197,23 +200,30 @@ int getBatteryLevel() {
+ 	}
+ 	return total;
+ #else
+-	FILE *f = fopen("/sys/class/power_supply/BAT0/charge_full", "r");
+-	int ret = fscanf(f, "%i", &max_voltage);
+-	if (ret==-1) {
+-		logMessage("INFO","getBatteryLevel","Error");
++	// TekNix: any power supply of type Battery (BAT0 on PCs, "battery" on handhelds), from capacity and status;
++	// 0..5, 6 when charging, 5 (full) when there is none. The upstream code read BAT0 unchecked and crashed.
++	(void)max_voltage; (void)voltage_now;
++	total = 5;
++	glob_t g;
++	if (glob("/sys/class/power_supply/*/type", 0, NULL, &g) == 0) {
++		for (size_t i = 0; i < g.gl_pathc; i++) {
++			char type[32] = "", path[PATH_MAX], status[32] = "";
++			int capacity = -1;
++			FILE *f = fopen(g.gl_pathv[i], "r");
++			if (f == NULL) continue;
++			if (fscanf(f, "%31s", type) != 1) type[0] = 0;
++			fclose(f);
++			if (strcmp(type, "Battery") != 0) continue;
++			snprintf(path, sizeof(path), "%.*s/capacity", (int)(strlen(g.gl_pathv[i]) - 5), g.gl_pathv[i]);
++			if ((f = fopen(path, "r")) != NULL) { if (fscanf(f, "%d", &capacity) != 1) capacity = -1; fclose(f); }
++			snprintf(path, sizeof(path), "%.*s/status", (int)(strlen(g.gl_pathv[i]) - 5), g.gl_pathv[i]);
++			if ((f = fopen(path, "r")) != NULL) { if (fscanf(f, "%31s", status) != 1) status[0] = 0; fclose(f); }
++			if (capacity < 0) continue;
++			total = strcmp(status, "Charging") == 0 ? 6 : capacity * 6 / 101;
++			break;
++		}
++		globfree(&g);
+ 	}
+-	fclose(f);
+-	f = fopen("/sys/class/power_supply/BAT0/charge_now", "r");
+-	ret = fscanf(f, "%i", &voltage_now);
+-	if (ret==-1) {
+-		logMessage("INFO","getBatteryLevel","Error");
+-	}
+-	fclose(f);
+-
+-	total = (voltage_now*6)/(max_voltage);
+-//	if (total > 5 ) {
+-//		return 5;
+-//	}
+ 	return total;
+ #endif
+ }

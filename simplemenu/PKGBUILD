@@ -1,0 +1,58 @@
+# SimpleMenu for TekNix (aarch64): fgl82's minimal SDL 1.2 launcher (OpenDingux/Miyoo), built for its "pc" target
+# against sdl12-compat. Pinned to upstream main of 2026-03-16.
+# libini and libopk (OpenDingux package files) are compiled in, as upstream's Docker build does.
+# Patches: aspect-fit.patch scales the 320x240 picture to fit, with black bars, instead of stretching it to 16:9;
+# battery-sysfs.patch reads any Battery power supply (the pc build read BAT0 unchecked: segfault without one);
+# height-480.patch draws at 640x480 instead of 320x240 when SIMPLEMENU_HEIGHT=480 (and so uses the 640x480 themes);
+# font-scale.patch resizes the game list's text in every theme by SIMPLEMENU_FONT_SCALE percent;
+# theme-640-pixels.patch: 640x480 themes in 640x480 pixels (BigCody, SimUI, Unified) were scaled up twice, as
+# SimpleMenu expects 640x480 themes on the 320x240 scale (0A, Megapixels); their sizes are now halved on reading;
+# stay-open.patch: the pc build freed its sections before running a game and used them after (crash on return):
+# it now stays open while the game runs, as Pegasus does.
+# The pc target reads only keyboard keys: teknix-simplemenu (teknix repo, handheld profile) turns the gamepad into
+# them and writes the sections from the ES-DE setup.
+pkgname=simplemenu
+_commit=e70a861b1f05fd83cd1b19be53be11c0a0ecd510
+_libini=8797a7b5b70a40883a0a0e8dcd874ad74db62587
+_libopk=5cb5230c4266f866a97edd1740bc4bb0d6801038
+pkgver=20260316
+pkgrel=7
+pkgdesc="SimpleMenu, a minimal launcher for handhelds (TekNix build, SDL 1.2 through sdl12-compat)"
+arch=('aarch64')
+url="https://github.com/fgl82/simplemenu"
+license=('GPL-3.0-or-later' 'CC-BY-NC-SA-3.0' 'LGPL-2.1-or-later' 'GPL-2.0-only')
+depends=('sdl12-compat' 'sdl_image' 'sdl_ttf' 'sdl_mixer' 'libpng' 'libjpeg-turbo' 'zlib')
+makedepends=('git')
+source=("simplemenu::git+https://github.com/fgl82/simplemenu.git#commit=${_commit}"
+        "libini::git+https://github.com/pcercuei/libini.git#commit=${_libini}"
+        "libopk::git+https://github.com/pcercuei/libopk.git#commit=${_libopk}"
+        "aspect-fit.patch"
+        "battery-sysfs.patch"
+        "height-480.patch"
+        "font-scale.patch"
+        "theme-640-pixels.patch"
+        "stay-open.patch")
+md5sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+prepare() {
+        cd simplemenu
+        git apply "$srcdir/aspect-fit.patch" "$srcdir/battery-sysfs.patch" "$srcdir/height-480.patch" "$srcdir/font-scale.patch" \
+                "$srcdir/theme-640-pixels.patch" "$srcdir/stay-open.patch"
+}
+
+build() {
+        cd simplemenu/simplemenu
+        mkdir -p simplemenu-portable
+        CFLAGS="$CFLAGS -I$srcdir/libini -I$srcdir/libopk" make TARGET=pc \
+                EXTRA_SRCS="$srcdir/libini/libini.c $srcdir/libopk/libopk.c $srcdir/libopk/unsqfs.c"
+}
+
+package() {
+        cd simplemenu/simplemenu
+        install -Dm755 simplemenu-portable/simplemenu "$pkgdir/usr/lib/simplemenu/simplemenu"
+        # it reads resources/, config/, section_groups/ and themes/ from its working directory
+        local d="$pkgdir/usr/share/simplemenu"
+        install -d "$d"
+        cp -r output/resources output/OD/config output/OD/section_groups output/OD/themes "$d/"
+        install -Dm644 ../README.md "$pkgdir/usr/share/doc/simplemenu/README.md"
+}
