@@ -6,6 +6,7 @@
 #   ~/.simplemenu/launchers/<system>/<n>.sh    one per installed emulator, ES-DE's pick first: SimpleMenu runs
 #                                               <launcher> "<rom>", and lets you pick another emulator per game
 #   ~/.simplemenu/aliases/<system>.txt         game names (ES-DE's gamelists, the MAME name list for arcade zips)
+#   ~/.simplemenu/ports/                       links to the launch scripts in ~/ROMs/ports (not their folders')
 # Sections take SimpleMenu's own names (e.g. GAME BOY ADVANCE: those of its stock theme, 0A, which the community
 # themes follow) where it has artwork for the system, else ES-DE's name.
 # Also makes ~/.simplemenu itself on the first run (SimpleMenu's stock config: keys as on OpenDingux, which
@@ -93,16 +94,18 @@ def launcher(path, line, system, label):
     body = (line.replace('"{file.path}"', '"$1"').replace("{file.path}", '"$1"')
                 .replace('"{file.basename}"', '"$b"').replace("{file.basename}", '"$b"')
                 .replace('"{file.dir}"', '"$d"').replace("{file.dir}", '"$d"'))
+    # ports: SimpleMenu is given links (~/.simplemenu/ports); the port runs from its real path, next to its folder
+    real = 'set -- "$(readlink -f "$1")"\n' if system == "ports" else ""
     with open(path, "w") as f:
         f.write(f"#!/bin/sh\n# {system}: {label} (written by teknix-simplemenu-sync from the ES-DE setup)\n"
-                f'b=$(basename "${{1%.*}}"); d=$(dirname "$1")\nexec {body}\n')
+                f'{real}b=$(basename "${{1%.*}}"); d=$(dirname "$1")\nexec {body}\n')
     os.chmod(path, 0o755)
 
 
 def main():
     ps = pegasus_sync()
     first_run()
-    for d in ("launchers", "aliases"):
+    for d in ("launchers", "aliases", "ports"):
         shutil.rmtree(os.path.join(SM, d), ignore_errors=True)
         os.makedirs(os.path.join(SM, d))
     for old in glob.glob(os.path.join(SM, "section_groups", "*.ini")):
@@ -163,6 +166,12 @@ def main():
         if name in used:
             name = f"{name} ({sid.upper()})"
         used.add(name)
+        if sid == "ports":
+            # SimpleMenu lists every subfolder's files too: PortMaster's own PortMaster.sh, each port's helper
+            # scripts. It gets a folder of links to the launch scripts in ~/ROMs/ports itself instead.
+            for p in files:
+                os.symlink(p, os.path.join(SM, "ports", os.path.basename(p)))
+            root = os.path.join(SM, "ports")
         section = [f"[{name}]", f"execs = {','.join(execs)}", f"romDirs = {root.rstrip('/')}/",
                    f"romExts = {','.join('.' + e for e in sorted(exts))}"]
         if aliases:

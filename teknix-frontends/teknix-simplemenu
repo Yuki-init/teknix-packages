@@ -13,9 +13,12 @@ teknix-simplemenu-sync > /tmp/teknix-simplemenu-sync.log 2>&1
 # the active theme kept by name after themes were added or removed (teknix-simplemenu-themes)
 teknix-simplemenu-themes fix-state
 cd /usr/share/simplemenu || exit 1
-/usr/lib/simplemenu/simplemenu "$@" &
+# The session ends this script with SIGKILL (sway's pdeathsig), so no trap runs: SimpleMenu and the helper get their
+# own pdeathsig, else they outlive the session, and the helper of an orphaned SimpleMenu (no game of its own) goes
+# on sending keys into whatever runs next. TERM lets SimpleMenu save its state.
+setpriv --pdeathsig TERM -- /usr/lib/simplemenu/simplemenu "$@" &
 SM=$!
-/usr/lib/teknix/frontends/simplemenu-pad "$SM" &
+setpriv --pdeathsig TERM -- /usr/lib/teknix/frontends/simplemenu-pad "$SM" &
 PAD=$!
 trap 'kill $SM 2>/dev/null' TERM INT
 wait $SM

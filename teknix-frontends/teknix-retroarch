@@ -14,7 +14,8 @@
 HANG=6
 teknix-retroarch-sync > /tmp/teknix-retroarch-sync.log 2>&1
 while :; do
-	retroarch "$@" &
+	# pdeathsig: the session ends this script with SIGKILL, and RetroArch must not outlive it
+	setpriv --pdeathsig TERM -- retroarch "$@" &
 	RA=$!
 	trap 'kill $RA 2>/dev/null' TERM INT
 	ingame=0 idle=0 last=
