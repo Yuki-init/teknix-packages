@@ -1,0 +1,52 @@
+#!/bin/bash
+# TekNix: sourced by every port after control.txt (mod_${CFW_NAME}.txt), and by PortMaster itself.
+# Maintained by TekNix (package teknix-portmaster: /usr/share/teknix/portmaster, linked in by teknix-portmaster): edits here are lost.
+#
+# PortMaster and its ports run as user alarm, in the handheld session (gamescope or sway), without $ESUDO (as
+# RetroDECK): alarm may sudo (/etc/sudoers.d/10-teknix-alarm), but sudo drops DISPLAY/WAYLAND_DISPLAY, so a
+# GUI or port started through it could not open a window in the session, and what it installs in ~/ROMs would
+# be root's. So: ESUDO is empty, bind mounts become symlinks (PM_CAN_MOUNT=N), and the runtimes' squashfs
+# images are mounted with squashfuse by the mount/umount in /usr/share/teknix/portmaster/bin.
+export ESUDO=""
+export ESUDOKILL="-1"
+export ESUDOKILL2="-1"
+export PM_CAN_MOUNT="N"
+case ":$PATH:" in *:/usr/share/teknix/portmaster/bin:*) ;; *) export PATH="/usr/share/teknix/portmaster/bin:$PATH" ;; esac
+# Libraries runtimes were built against under an older name (Arch has newer sonames, same symbols): last in the
+# search path, so a port's own libs win. love_11.5: libtheoradec.so.1 (Arch: .so.2, every th_ symbol the same).
+case ":$LD_LIBRARY_PATH:" in *:/usr/lib/teknix/portmaster-compat:*) ;;
+  *) export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}/usr/lib/teknix/portmaster-compat" ;; esac
+export GPTOKEYB2="env LD_PRELOAD=$controlfolder/libinterpose.${DEVICE_ARCH}.so $controlfolder/gptokeyb2 $ESUDOKILL2"
+export GPTOKEYB="$controlfolder/gptokeyb $ESUDOKILL"
+
+# Controls: control.txt's get_controls (run by each port right after this file) found no entry for an unknown
+# device and put the whole gamecontrollerdb (~470 KB) into SDL_GAMECONTROLLERCONFIG: past Linux's 128 KB limit for
+# one variable, so every program the port started failed with "Argument list too long". Here: the board's own
+# mappings (/etc/teknix/portmaster/gamecontrollerdb.txt, a few lines), else none (SDL maps the pad itself).
+get_controls() {
+  ANALOGSTICKS="2"
+  LOWRES="N"
+  DEVICE=""; param_device="teknix"
+  export SDL_GAMECONTROLLERCONFIG_FILE="${XDG_RUNTIME_DIR:-/tmp}/teknix-gamecontrollerdb.txt"
+  grep -v '^#' /etc/teknix/portmaster/gamecontrollerdb.txt 2>/dev/null | grep . > "$SDL_GAMECONTROLLERCONFIG_FILE"
+  DEVICE=$(head -c 32 "$SDL_GAMECONTROLLERCONFIG_FILE")
+  sdl_controllerconfig="$(< "$SDL_GAMECONTROLLERCONFIG_FILE")"
+}
+
+# Mono ports (the mono-6.12 runtime, e.g. YKnytt): libmonosgen carries its own copy of LLVM's symbols. When Mesa
+# then loads the system libLLVM for the GPU driver, libLLVM's start-up code binds to Mono's copies and crashes
+# (SIGSEGV in llvm::RegisterPassParser). Loading the system libLLVM first lets it keep its own. Only for ports
+# that put libmonosgen on LD_LIBRARY_PATH; pm_platform_helper runs just before the game starts.
+eval "teknix_pm_platform_helper_orig$(declare -f pm_platform_helper | sed 1s/^pm_platform_helper//)"
+pm_platform_helper() {
+  teknix_pm_platform_helper_orig "$@"
+  local d llvm
+  llvm=$(ls /usr/lib/libLLVM.so.[0-9]* 2>/dev/null | head -1)
+  IFS=: read -ra _tk_dirs <<< "$LD_LIBRARY_PATH"
+  for d in "${_tk_dirs[@]}"; do
+    if [ -n "$llvm" ] && [ -e "$d/libmonosgen-2.0.so.1" ]; then
+      export LD_PRELOAD="$llvm${LD_PRELOAD:+:$LD_PRELOAD}"
+      break
+    fi
+  done
+}

@@ -1,0 +1,42 @@
+#!/bin/bash
+# PortMaster on TekNix (Ports > PortMaster, ~/ROMs/ports/PortMaster.sh, which execs this). Log: /tmp/teknix-portmaster.log
+#   - installs PortMaster (the latest release) into ~/ROMs/ports/PortMaster the first time (needs Wi-Fi);
+#     PortMaster updates itself after that
+#   - links TekNix's glue in (/usr/share/teknix/portmaster: no sudo, squashfuse for the runtimes, system GL)
+#   - afterwards: port folders hidden from ES-DE (noload.txt; their launch scripts sit in ~/ROMs/ports), and the
+#     frontend restarted if the ports changed (the frontends read their lists at start)
+# PortMaster finds its paths at /roms (a link to ~/ROMs, /usr/lib/tmpfiles.d/teknix-roms.conf).
+PORTS=$HOME/ROMs/ports PM=$HOME/ROMs/ports/PortMaster G=/usr/share/teknix/portmaster
+URL=https://github.com/PortsMaster/PortMaster-GUI/releases/latest/download/PortMaster.zip
+exec >>/tmp/teknix-portmaster.log 2>&1
+echo "== $(date '+%F %T') teknix-portmaster"
+mkdir -p "$PORTS"
+ports() { ls "$PORTS"/*.sh 2>/dev/null; }
+before=$(ports)
+
+if [ ! -f "$PM/PortMaster.sh" ]; then
+  echo "installing PortMaster from $URL"
+  tmp=$(mktemp -d) && trap 'rm -rf "$tmp"' EXIT
+  curl -fL --retry 2 --connect-timeout 15 -o "$tmp/PortMaster.zip" "$URL" &&
+    bsdtar -xf "$tmp/PortMaster.zip" -C "$PORTS" && [ -f "$PM/PortMaster.sh" ] ||
+    { echo "PortMaster could not be installed (no network?)"; exit 1; }
+fi
+
+for f in mod_TekNix.txt libgl_TekNix.txt; do ln -sfn "$G/$f" "$PM/$f"; done
+# the release zip keeps no executable bits (PortMaster fixes them when its GUI starts; ports may come first)
+find "$PM" -maxdepth 1 -type f ! -name '*.txt' ! -name '*.xml' ! -name '*.png' -exec chmod +x {} +
+: > "$PM/noload.txt"
+
+bash "$PM/PortMaster.sh"; rc=$?
+
+# PortMaster makes the ports' files executable only on ext4/ext3/overlay (chmod -R 777); /home may be btrfs
+for d in "$PORTS"/*/; do
+  [ "$d" = "$PM/" ] || chmod -R u+rwX,go+rX,u+x "$d"
+  [ -e "$d/noload.txt" ] || : > "$d/noload.txt"
+done
+chmod a+rx "$PORTS"/*.sh 2>/dev/null
+if [ "$(ports)" != "$before" ] && systemctl is-active -q teknix-handheld.service; then
+  echo "ports changed: restarting the frontend"
+  systemctl restart --no-block teknix-handheld.service
+fi
+exit $rc

@@ -1,0 +1,11 @@
+#!/bin/bash
+# TekNix, for ports (first in PATH by mod_TekNix.txt): "mount <image>.squashfs <dir>" without root, by squashfuse.
+# Anything else goes to the real mount (which, for user alarm, will mostly refuse).
+args=(); for a in "$@"; do case "$a" in -o|-t) skip=1 ;; -*) ;; *) [ -n "${skip:-}" ] && { skip=; continue; }; args+=("$a") ;; esac; done
+if [ ${#args[@]} = 2 ] && [[ ${args[0]} == *.squashfs ]]; then
+  img=${args[0]} dir=${args[1]}
+  mkdir -p "$dir" || exit 32
+  mountpoint -q "$dir" && fusermount3 -u "$dir" 2>/dev/null
+  exec squashfuse "$img" "$dir"
+fi
+exec /usr/bin/mount "$@"

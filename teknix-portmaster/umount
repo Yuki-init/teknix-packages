@@ -1,0 +1,9 @@
+#!/bin/bash
+# TekNix, for ports: unmounts what bin/mount mounted with squashfuse; anything else goes to the real umount.
+for a in "$@"; do
+  case "$a" in -*) continue ;; esac
+  if findmnt -n -o FSTYPE --target "$a" 2>/dev/null | grep -q '^fuse.squashfuse'; then
+    fusermount3 -u "$a"; exit $?
+  fi
+done
+exec /usr/bin/umount "$@"

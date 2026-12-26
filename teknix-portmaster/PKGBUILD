@@ -1,0 +1,30 @@
+# TekNix's PortMaster glue (https://portmaster.games). PortMaster itself is not packaged: teknix-portmaster downloads
+# its latest release into ~/ROMs/ports/PortMaster the first time (it updates itself after that), then links this in:
+#   mod_TekNix.txt, libgl_TekNix.txt   sourced by PortMaster and every port: no sudo, the board's controller
+#                                      mappings (/etc/teknix/portmaster/gamecontrollerdb.txt), the system's GL
+#   bin/mount, bin/umount              the ports' squashfs runtimes mounted without root (squashfuse)
+#   /roms -> ~/ROMs                    where PortMaster and the ports look (tmpfiles)
+# The depends are what PortMaster's GUI (PySDL2) and its ports expect a handheld firmware to have.
+pkgname=teknix-portmaster
+pkgver=0.1.0
+pkgrel=3
+pkgdesc="TekNix: PortMaster (installed on first start) for the handheld frontends, without root"
+arch=(any)
+url="https://portmaster.games"
+license=(GPL-2.0-or-later)
+depends=(bash curl libarchive findutils util-linux fuse3 squashfuse python
+         sdl2-compat sdl2_ttf sdl2_image sdl2_mixer sdl2_gfx sdl2_net zip unzip jq
+         openal libtheora)  # PortMaster's LÖVE runtime (love_11.5) links them
+source=(teknix-portmaster mod_TekNix.txt libgl_TekNix.txt mount umount teknix-roms.conf)
+md5sums=(SKIP SKIP SKIP SKIP SKIP SKIP)
+
+package() {
+  local g="$pkgdir/usr/share/teknix/portmaster"
+  install -Dm755 teknix-portmaster "$pkgdir/usr/bin/teknix-portmaster"
+  install -Dm644 -t "$g" mod_TekNix.txt libgl_TekNix.txt
+  install -Dm755 -t "$g/bin" mount umount
+  install -Dm644 teknix-roms.conf "$pkgdir/usr/lib/tmpfiles.d/teknix-roms.conf"
+  # old sonames PortMaster's runtimes link (mod_TekNix.txt puts this last on their LD_LIBRARY_PATH)
+  install -d "$pkgdir/usr/lib/teknix/portmaster-compat"
+  ln -s /usr/lib/libtheoradec.so.2 "$pkgdir/usr/lib/teknix/portmaster-compat/libtheoradec.so.1"
+}
