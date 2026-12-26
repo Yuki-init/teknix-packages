@@ -1,0 +1,185 @@
+#!/usr/bin/python3 -I
+# Writes SimpleMenu's sections from the ES-DE setup, as teknix-pegasus-sync does for Pegasus (and with its code:
+# systems, emulator picks and launch commands come out the same in all three frontends).
+#   ~/.simplemenu/section_groups/<group>.ini   one section per system with games, in groups like SimpleMenu's own
+#                                               (consoles, handhelds, arcades, home computers, apps and games)
+#   ~/.simplemenu/launchers/<system>/<n>.sh    one per installed emulator, ES-DE's pick first: SimpleMenu runs
+#                                               <launcher> "<rom>", and lets you pick another emulator per game
+#   ~/.simplemenu/aliases/<system>.txt         game names (ES-DE's gamelists, the MAME name list for arcade zips)
+# Sections take SimpleMenu's own names (e.g. GAME BOY ADVANCE: those of its stock theme, 0A, which the community
+# themes follow) where it has artwork for the system, else ES-DE's name.
+# Also makes ~/.simplemenu itself on the first run (SimpleMenu's stock config: keys as on OpenDingux, which
+# teknix-simplemenu's gamepad helper sends). Run by teknix-simplemenu before SimpleMenu starts; safe to run by hand.
+import glob, importlib.machinery, importlib.util, os, re, shutil, sys
+
+HOME = os.path.expanduser("~")
+SM = os.path.join(HOME, ".simplemenu")
+SHARE = os.environ.get("TEKNIX_SIMPLEMENU_SHARE", "/usr/share/simplemenu")
+PEGASUS_SYNC = "/usr/lib/teknix/frontends/esde_setup.py"  # teknix-frontend-common
+MARK = "; Written by teknix-simplemenu-sync from the ES-DE setup: edits are lost on the next run."
+
+HANDHELDS = {"gb", "gbc", "gba", "sgb", "gamegear", "ngp", "ngpc", "atarilynx", "wonderswan", "wonderswancolor",
+             "nds", "n3ds", "psp", "psvita", "pokemini", "virtualboy", "gameandwatch", "lcdgames", "supervision",
+             "gamate", "gamecom", "gmaster", "megaduck", "arduboy", "palm"}
+COMPUTERS = {"amiga", "amiga600", "amiga1200", "amigacd32", "cdtv", "amstradcpc", "gx4000", "apple2", "apple2gs",
+             "archimedes", "atari800", "atarixe", "atarist", "bbcmicro", "electron", "c64", "vic20", "plus4", "coco",
+             "dragon32", "tanodragon", "dos", "pc", "fm7", "fmtowns", "macintosh", "moto", "to8", "msx", "msx1",
+             "msx2", "msxturbor", "spectravideo", "oric", "pc88", "pc98", "ti99", "x1", "x68000", "zx81",
+             "zxspectrum", "adam", "windows", "windows3x", "windows9x"}
+APPS = {"ports", "tools", "desktop", "kodi", "steam", "lutris", "epic", "emulators", "flash", "zmachine", "easyrpg",
+        "pico8", "tic80", "wasm4", "lowresnx", "lutro", "chailove", "vircon32", "doom", "quake", "scummvm", "mugen"}
+GROUPS = ["consoles", "handhelds", "arcades", "home computers", "apps and games"]  # the theme has art for these
+
+
+def pegasus_sync():
+    loader = importlib.machinery.SourceFileLoader("teknix_pegasus_sync", PEGASUS_SYNC)
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    return mod
+
+
+def group_of(name, arcade):
+    if name in arcade:
+        return "arcades"
+    if name in HANDHELDS:
+        return "handhelds"
+    if name in COMPUTERS:
+        return "home computers"
+    if name in APPS:
+        return "apps and games"
+    return "consoles"
+
+
+def theme_names():
+    """{system id: section name} from SimpleMenu's stock theme: its sections whose logo is resources/<id>/..."""
+    themes = glob.glob(os.path.join(SHARE, "themes", "320x240", "0A", "theme.ini")) or \
+        sorted(glob.glob(os.path.join(SHARE, "themes", "*", "*", "theme.ini")))
+    out = {}
+    for path in themes[:1]:
+        section = None
+        for line in open(path, encoding="utf-8", errors="replace"):
+            m = re.match(r"\s*\[([^\]]+)\]", line)
+            if m:
+                section = m.group(1)
+                continue
+            m = re.match(r"\s*logo\s*=\s*resources/([^/]+)/", line)
+            if m and section not in (None, "GENERAL", "DEFAULT", "FAVORITES"):
+                out.setdefault(m.group(1), section)
+    return out
+
+
+# ES-DE ids the theme knows under another one
+THEME_ID = {"megadrive": "genesis", "sega32x": "32x", "megacd": "segacd", "sg-1000": "sg1000", "fbneo": "fba",
+            "pcengine": "pcengine", "tg-cd": "pcenginecd", "zxspectrum": "spectrum", "cps1": "cps", "cps2": "cps",
+            "cps3": "cps"}
+
+
+def first_run():
+    """~/.simplemenu as SimpleMenu makes it on its first run (we make the folder first, so it does not)."""
+    for d in ("apps", "games", "tmp", "rom_preferences", "section_groups", "launchers", "aliases"):
+        os.makedirs(os.path.join(SM, d), exist_ok=True)
+    for f in ("config.ini", "favorites.sav"):
+        if not os.path.exists(os.path.join(SM, f)) and os.path.exists(os.path.join(SHARE, "config", f)):
+            shutil.copy(os.path.join(SHARE, "config", f), os.path.join(SM, f))
+
+
+def shell_quote(s):
+    return "'" + s.replace("'", "'\\''") + "'"
+
+
+def launcher(path, line, system, label):
+    """A launch line from teknix-pegasus-sync ({file.path} ...) as a script SimpleMenu runs with the game's path."""
+    body = (line.replace('"{file.path}"', '"$1"').replace("{file.path}", '"$1"')
+                .replace('"{file.basename}"', '"$b"').replace("{file.basename}", '"$b"')
+                .replace('"{file.dir}"', '"$d"').replace("{file.dir}", '"$d"'))
+    with open(path, "w") as f:
+        f.write(f"#!/bin/sh\n# {system}: {label} (written by teknix-simplemenu-sync from the ES-DE setup)\n"
+                f'b=$(basename "${{1%.*}}"); d=$(dirname "$1")\nexec {body}\n')
+    os.chmod(path, 0o755)
+
+
+def main():
+    ps = pegasus_sync()
+    first_run()
+    for d in ("launchers", "aliases"):
+        shutil.rmtree(os.path.join(SM, d), ignore_errors=True)
+        os.makedirs(os.path.join(SM, d))
+    for old in glob.glob(os.path.join(SM, "section_groups", "*.ini")):
+        if open(old, errors="replace").readline().strip() == MARK:
+            os.remove(old)
+
+    finder, names, skip = ps.Finder(), ps.mame_names(), ps.mame_skip()
+    tnames, used = theme_names(), set()
+    groups = {g: [] for g in GROUPS}
+    for sid, system in sorted(ps.systems().items()):
+        root = system["path"]
+        if not os.path.isdir(root):
+            continue
+        exts = {e.lower().lstrip(".") for e in system["ext"]}
+        pattern = ["*"] if sid == "ports" else ["**", "*"]
+        files = [p for p in glob.glob(os.path.join(glob.escape(root), *pattern), recursive=True)
+                 if os.path.isfile(p) and p.rsplit(".", 1)[-1].lower() in exts
+                 and not (sid in ps.ARCADE and os.path.splitext(os.path.basename(p))[0] in skip)]
+        if not files:
+            continue
+        gamelist = ps.parse_gamelist(f"{ps.ESDE}/gamelists/{sid}/gamelist.xml")
+        chosen = gamelist.findtext("alternativeEmulator/label") if gamelist is not None else None
+        labels = ([chosen] if chosen else []) + [l for l, _ in system["commands"] if l != chosen]
+        execs = []
+        os.makedirs(os.path.join(SM, "launchers", sid), exist_ok=True)
+        for label in labels:
+            got, line = ps.pick(system, label, finder)
+            if got != label or not line:
+                continue  # not installed (pick fell back to another)
+            path = os.path.join(SM, "launchers", sid, f"{len(execs) + 1}.sh")
+            launcher(path, line, sid, label)
+            execs.append(path)
+            if len(execs) == 10:  # SimpleMenu's limit
+                break
+        if not execs:
+            print(f"{sid}: no installed emulator, skipped", file=sys.stderr)
+            continue
+
+        aliases = []
+        for g in gamelist.findall("gameList/game") if gamelist is not None else []:
+            base, name = os.path.splitext(os.path.basename(g.findtext("path") or ""))[0], g.findtext("name")
+            if base and name and name != base:
+                aliases.append(f"{base}={name}")
+        if sid in ps.ARCADE:
+            have = {a.split("=", 1)[0] for a in aliases}
+            for p in files:
+                base = os.path.splitext(os.path.basename(p))[0]
+                if base not in have and names.get(base):
+                    aliases.append(f"{base}={names[base]}")
+        alias_file = os.path.join(SM, "aliases", f"{sid}.txt")
+        if aliases:
+            with open(alias_file, "w") as f:
+                f.write("\n".join(a.replace("\n", " ") for a in aliases) + "\n")
+
+        name = tnames.get(THEME_ID.get(sid, sid)) or tnames.get(sid)
+        if not name or name in used:
+            name = re.sub(r"[\[\],=;]", " ", system["fullname"]).upper().strip()
+        if name in used:
+            name = f"{name} ({sid.upper()})"
+        used.add(name)
+        section = [f"[{name}]", f"execs = {','.join(execs)}", f"romDirs = {root.rstrip('/')}/",
+                   f"romExts = {','.join('.' + e for e in sorted(exts))}"]
+        if aliases:
+            section.append(f"aliasFile = {alias_file}")
+        groups[group_of(sid, ps.ARCADE)].append((name, section))
+        print(f"{sid}: {len(files)} games as {name}, {len(execs)} emulator(s)")
+
+    for group, sections in groups.items():
+        if not sections:
+            continue
+        sections.sort()
+        out = [MARK, "[CONSOLES]", "consoleList = " + ",".join(n for n, _ in sections), ""]
+        for _, s in sections:
+            out += s + [""]
+        with open(os.path.join(SM, "section_groups", f"{group}.ini"), "w") as f:
+            f.write("\n".join(out))
+
+
+if __name__ == "__main__":
+    main()

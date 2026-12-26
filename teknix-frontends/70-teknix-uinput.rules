@@ -1,0 +1,2 @@
+# simplemenu-pad (teknix-frontend-simplemenu) and teknix-joypad make uinput devices as the user (group input)
+KERNEL=="uinput", SUBSYSTEM=="misc", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"

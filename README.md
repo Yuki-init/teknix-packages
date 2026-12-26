@@ -17,7 +17,8 @@ from the Arch Linux ARM repos or doesn't work there as packaged, plus TekNix's o
 | `skyscraper` | skyscraper | Skyscraper game scraper (artwork for ES-DE and Pegasus, teknix-scrape) |
 | `wvkbd` | wvkbd | On-screen keyboard |
 | `teknix-branding` | teknix-branding | TekNix names, logos and wallpapers |
-| `simplemenu` | simplemenu | SimpleMenu, a minimal SDL launcher (pc target, aspect-fit patch) |
+| `simplemenu` | simplemenu | SimpleMenu, a minimal SDL launcher (pc target: 640x480, aspect fit, theme scale, stays open while a game runs) |
+| `teknix-frontend-common`, `-simplemenu`, `-retroarch` | teknix-frontends | TekNix's frontend wrappers: game lists from the ES-DE setup (ES-DE's system files included), SimpleMenu (gamepad, themes) and RetroArch's menu as frontends |
 
 ## Building
 

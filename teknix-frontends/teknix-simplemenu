@@ -1,0 +1,24 @@
+#!/bin/sh
+# SimpleMenu as the handheld front end (TEKNIX_FRONTEND=teknix-simplemenu, teknix-tools > Frontend & desktop):
+# write its sections from the ES-DE setup, then run it with the gamepad helper beside it.
+# SimpleMenu reads resources/ and friends from its working directory (/usr/share/simplemenu), its own files from
+# ~/.simplemenu. Logs: /tmp/teknix-simplemenu-sync.log, ~/.simplemenu/<date>.log (when logging_enabled = 1).
+# 640x480 (the simplemenu package's height-480.patch; themes from ~/.simplemenu/themes/640x480): sharper on the
+# panel than 320x240, and more themes. SIMPLEMENU_HEIGHT=240 in ~/.config/teknix/session.conf for the 320x240 ones.
+[ -r "$HOME/.config/teknix/session.conf" ] && . "$HOME/.config/teknix/session.conf"
+export SIMPLEMENU_HEIGHT=${SIMPLEMENU_HEIGHT:-480}
+# the game list's text, percent of the theme's size (font-scale.patch)
+export SIMPLEMENU_FONT_SCALE=${SIMPLEMENU_FONT_SCALE:-100}
+teknix-simplemenu-sync > /tmp/teknix-simplemenu-sync.log 2>&1
+# the active theme kept by name after themes were added or removed (teknix-simplemenu-themes)
+teknix-simplemenu-themes fix-state
+cd /usr/share/simplemenu || exit 1
+/usr/lib/simplemenu/simplemenu "$@" &
+SM=$!
+/usr/lib/teknix/frontends/simplemenu-pad "$SM" &
+PAD=$!
+trap 'kill $SM 2>/dev/null' TERM INT
+wait $SM
+RC=$?
+kill $PAD 2>/dev/null
+exit $RC

@@ -1,0 +1,52 @@
+# TekNix's frontend wrappers: each frontend's game lists are written from the ES-DE setup (systems, emulator picks,
+# launch commands, gamelists), so every frontend shows the same games with the same emulators.
+#   teknix-frontend-common      the ES-DE reader (esde_setup.py; run as teknix-pegasus-sync it writes Pegasus's
+#                               lists) and ES-DE's system and MAME files, for devices without ES-DE
+#   teknix-frontend-simplemenu  teknix-simplemenu (+ sync, gamepad helper, theme downloader)
+#   teknix-frontend-retroarch   teknix-retroarch (RetroArch's own menu, + playlist sync)
+# A frontend is chosen in teknix-tools > Frontend & desktop (TEKNIX_FRONTEND).
+pkgbase=teknix-frontends
+pkgname=(teknix-frontend-common teknix-frontend-simplemenu teknix-frontend-retroarch)
+pkgver=0.1.0
+pkgrel=1
+_esde=3.5.0
+arch=(any)
+url="https://es-de.org"
+license=(MIT)
+source=("https://packages.es-de.org/release/${_esde}/es-de-frontend-${_esde}.tar.gz"
+        esde_setup.py teknix-simplemenu teknix-simplemenu-sync teknix-simplemenu-themes simplemenu-pad
+        teknix-retroarch teknix-retroarch-sync 70-teknix-uinput.rules)
+noextract=("es-de-frontend-${_esde}.tar.gz")
+md5sums=('5e369db5235c1c4722a2e2c8230cd978' SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
+
+prepare() {
+  # only the system definitions and MAME name lists (data, MIT like ES-DE), not ES-DE's sources
+  mkdir -p esde
+  bsdtar -xf "es-de-frontend-${_esde}.tar.gz" -C esde \
+    'es-de-frontend/resources/systems/linux/*' 'es-de-frontend/resources/MAME/*'
+}
+
+package_teknix-frontend-common() {
+  pkgdesc="TekNix frontends: the ES-DE setup reader shared by the frontend syncs, ES-DE's system definitions"
+  depends=(python)
+  install -Dm755 esde_setup.py "$pkgdir/usr/lib/teknix/frontends/esde_setup.py"
+  install -d "$pkgdir/usr/bin"
+  ln -s ../lib/teknix/frontends/esde_setup.py "$pkgdir/usr/bin/teknix-pegasus-sync"
+  local r="$pkgdir/usr/share/teknix/es-de/resources"
+  install -Dm644 -t "$r/systems/linux" esde/es-de-frontend/resources/systems/linux/*
+  install -Dm644 -t "$r/MAME" esde/es-de-frontend/resources/MAME/*
+}
+
+package_teknix-frontend-simplemenu() {
+  pkgdesc="TekNix frontends: SimpleMenu as the handheld frontend (sections from ES-DE, gamepad, themes)"
+  depends=(teknix-frontend-common simplemenu python)
+  install -Dm755 -t "$pkgdir/usr/bin" teknix-simplemenu teknix-simplemenu-sync teknix-simplemenu-themes
+  install -Dm755 simplemenu-pad "$pkgdir/usr/lib/teknix/frontends/simplemenu-pad"
+  install -Dm644 70-teknix-uinput.rules "$pkgdir/usr/lib/udev/rules.d/70-teknix-uinput.rules"
+}
+
+package_teknix-frontend-retroarch() {
+  pkgdesc="TekNix frontends: RetroArch's own menu as the handheld frontend (playlists from ES-DE)"
+  depends=(teknix-frontend-common retroarch libretro-core-info python)
+  install -Dm755 -t "$pkgdir/usr/bin" teknix-retroarch teknix-retroarch-sync
+}

@@ -1,0 +1,250 @@
+#!/usr/bin/python3 -I
+"""teknix-simplemenu-themes: downloads SimpleMenu themes from their authors' GitHub repositories into
+~/.simplemenu/themes/<640x480|320x240>/<name>.
+
+  teknix-simplemenu-themes list [--tsv]     the catalogue below, and what is installed
+  teknix-simplemenu-themes install NAME...  download (again: updates it), every resolution the theme comes in
+  teknix-simplemenu-themes remove NAME...
+  teknix-simplemenu-themes fix-state        (teknix-simplemenu, before SimpleMenu starts) see below
+
+Themes are fetched on the device, by its user, and never ship in TekNix: most of them carry no licence (only SimUI
+does: MIT), so they are for your own use. The stock theme (0A) comes with the simplemenu package and is not touched.
+Also in teknix-tools > SimpleMenu themes.
+
+SimpleMenu remembers the active theme by its place in the sorted list of theme folders (~/.simplemenu/last_state.sav,
+line 6), so adding or removing a theme would switch to another one. Before changing anything this notes the active
+theme's name (~/.simplemenu/.teknix-active-theme); fix-state turns it back into a place in the new list (the stock
+theme if it was removed). SimpleMenu writes its own, stale, place when it quits, hence fix-state at every start.
+"""
+import io, os, re, shutil, sys, tarfile, tempfile, urllib.request
+
+HOME = os.path.expanduser("~")
+SM = os.path.join(HOME, ".simplemenu")
+THEMES = os.path.join(SM, "themes")
+STATE = os.path.join(SM, "last_state.sav")
+ACTIVE = os.path.join(SM, ".teknix-active-theme")
+SESSION = os.path.join(HOME, ".config", "teknix", "session.conf")
+STOCK = "0A"
+
+# name, GitHub repository, folder in the repository ("." = all of it), resolution
+CATALOGUE = [
+    ("SimUI", "dkodr/SimUI", "640x480/SimUI", "640x480"),
+    ("SimUI", "dkodr/SimUI", "320x240/SimUI", "320x240"),
+    ("BigCody", "fgl82/BigCody", "640x480/BigCody", "640x480"),
+    ("BigCody", "fgl82/BigCody", "320x240/BigCody", "320x240"),
+    ("Unified", "CatofEternalSadness/Unified-Theme", "640x480/Unified", "640x480"),
+    ("Unified", "CatofEternalSadness/Unified-Theme", "320x240/Unified", "320x240"),
+    ("Megapixels", "jctots/sm-theme-megapixels", "640x480/Megapixels", "640x480"),
+    ("Megapixels", "jctots/sm-theme-megapixels", "320x240/Megapixels", "320x240"),
+    ("ComicBook", "retrogamecorps/ComicBook", ".", "640x480"),
+    ("ComicBook", "retrogamecorps/ComicBook320x240", ".", "320x240"),
+    ("BetaMax", "Yarkiebrown/BetaMax-SimpleMenu-theme", "BetaMax", "640x480"),
+    ("Insert Diskette", "V4NT0M/insert-diskette-simplemenu-theme", "Insert Diskette", "640x480"),
+    ("MinishUI", "kardchcode/MinishUI", ".", "640x480"),
+    ("Airon", "SzalikDesigns/rg35xx-airon-theme", "Airon-Theme", "640x480"),
+    ("CodyBook", "JayCanuck/CodyBook320x240", ".", "320x240"),
+    ("ArtBook", "anthonycaccese/sm-theme-art-book", "320x240/ArtBook", "320x240"),
+    ("ArtBook-FS", "anthonycaccese/sm-theme-art-book", "320x240/ArtBook-FS", "320x240"),
+    ("ArtBook-GA", "anthonycaccese/sm-theme-art-book", "320x240/ArtBook-GA", "320x240"),
+    ("RetroPixelBR", "ysahmed/retropixelbr-simplemenu", "RetroPixelBR", "320x240"),
+]
+LICENCE = {"dkodr/SimUI": "MIT"}
+
+
+def names():
+    return list(dict.fromkeys(n for n, *_ in CATALOGUE))
+
+
+def resolution():
+    """The theme folder SimpleMenu uses: teknix-simplemenu runs it at 640x480 unless SIMPLEMENU_HEIGHT=240."""
+    height = os.environ.get("SIMPLEMENU_HEIGHT")
+    try:
+        for line in open(SESSION):
+            m = re.match(r"\s*(?:export\s+)?SIMPLEMENU_HEIGHT=['\"]?(\d+)", line)
+            if m:
+                height = m.group(1)
+    except OSError:
+        pass
+    return "320x240" if height == "240" else "640x480"
+
+
+def theme_list(res):
+    """SimpleMenu's order: folder paths compared lower-cased (sortStringArray), byte by byte."""
+    d = os.path.join(THEMES, res)
+    try:
+        found = [e for e in os.listdir(d) if e not in (".", "..") and not e.startswith(".teknix")
+                 and os.path.isdir(os.path.join(d, e))]
+    except OSError:
+        return []
+    return sorted(found, key=lambda e: os.path.join(d, e).lower().encode())
+
+
+def read_state():
+    try:
+        return open(STATE).read().split("\n")
+    except OSError:
+        return None
+
+
+def active_index(lines):
+    try:
+        return int(lines[5].split(";")[0])
+    except (TypeError, IndexError, ValueError):
+        return None
+
+
+def note_active():
+    """Remembers the active theme's name, once, before the folders change."""
+    if os.path.exists(ACTIVE):
+        return
+    i, themes = active_index(read_state()), theme_list(resolution())
+    if i is not None and 0 <= i < len(themes):
+        with open(ACTIVE, "w") as out:
+            out.write(themes[i] + "\n")
+
+
+def fix_state():
+    lines = read_state()
+    themes = theme_list(resolution())
+    i = active_index(lines)
+    if lines is None or i is None or not themes:
+        return
+    want = None
+    if os.path.exists(ACTIVE):
+        want = open(ACTIVE).read().strip()
+    elif 0 <= i < len(themes):
+        return
+    new = themes.index(want) if want in themes else (themes.index(STOCK) if STOCK in themes else 0)
+    if new != i:
+        lines[5] = f"{new};"
+        with open(STATE + ".new", "w") as out:
+            out.write("\n".join(lines))
+        os.replace(STATE + ".new", STATE)
+    try:
+        os.remove(ACTIVE)
+    except OSError:
+        pass
+
+
+def installed(name):
+    return [res for res in ("640x480", "320x240") if os.path.isfile(os.path.join(THEMES, res, name, "theme.ini"))]
+
+
+def cmd_list(tsv):
+    for name in names():
+        entries = [e for e in CATALOGUE if e[0] == name]
+        have = installed(name)
+        res = [e[3] for e in entries]
+        repo = entries[0][1]
+        if tsv:
+            print("\t".join([name, ",".join(res), ",".join(have), repo, LICENCE.get(repo, "")]))
+        else:
+            state = ("installed " + ", ".join(have)) if have else "not installed"
+            print(f"{name:16} {', '.join(res):18} {state:28} github.com/{repo}")
+
+
+def download(repo, wanted):
+    """Extracts the folders wanted ({folder in repo: destination}) from the repository's tarball."""
+    url = f"https://codeload.github.com/{repo}/tar.gz/HEAD"
+    req = urllib.request.Request(url, headers={"User-Agent": "teknix-simplemenu-themes"})
+    work = {dst: tempfile.mkdtemp(prefix=".teknix-", dir=os.path.dirname(dst)) for dst in wanted.values()}
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r, tarfile.open(fileobj=r, mode="r|gz") as tar:
+            for m in tar:
+                parts = m.name.split("/", 1)          # <repo>-<commit>/...
+                if len(parts) < 2 or not parts[1]:
+                    continue
+                path = parts[1]
+                for src, dst in wanted.items():
+                    prefix = "" if src == "." else src.rstrip("/") + "/"
+                    if prefix and not path.startswith(prefix):
+                        continue
+                    rel = path[len(prefix):]
+                    if not rel or rel.split("/")[0] in (".git", ".github"):
+                        continue
+                    m.name = rel
+                    m = tarfile.data_filter(m, work[dst])  # nothing outside the folder, no device files
+                    tar.extract(m, work[dst], filter="fully_trusted")
+                    break
+        for src, dst in wanted.items():
+            if not os.path.isfile(os.path.join(work[dst], "theme.ini")):
+                raise RuntimeError(f"{repo}: no theme.ini in {src}")
+        for dst, tmp in work.items():
+            old = dst + ".teknix-old"
+            if os.path.exists(dst):
+                os.rename(dst, old)
+            os.rename(tmp, dst)
+            os.chmod(dst, 0o755)
+            shutil.rmtree(old, ignore_errors=True)
+    finally:
+        for tmp in work.values():
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+def cmd_install(wanted):
+    unknown = [n for n in wanted if n not in names()]
+    if unknown:
+        sys.exit("unknown theme: " + ", ".join(unknown) + " (teknix-simplemenu-themes list)")
+    note_active()
+    by_repo = {}
+    for name, repo, src, res in CATALOGUE:
+        if name in wanted:
+            os.makedirs(os.path.join(THEMES, res), exist_ok=True)
+            by_repo.setdefault(repo, {})[src] = os.path.join(THEMES, res, name)
+    failed = 0
+    for repo, folders in by_repo.items():
+        # one repository can hold a theme in several resolutions: one download for all of them
+        try:
+            download(repo, folders)
+            for dst in folders.values():
+                print(f"installed {os.path.relpath(dst, THEMES)}  (github.com/{repo})")
+        except Exception as e:  # network, GitHub, a moved repository
+            failed += 1
+            print(f"failed: {repo}: {e}", file=sys.stderr)
+    if not running():
+        fix_state()
+    sys.exit(1 if failed else 0)
+
+
+def cmd_remove(wanted):
+    note_active()
+    for name in wanted:
+        if name == STOCK or name not in names():
+            print(f"{name}: not a downloaded theme, left alone", file=sys.stderr)
+            continue
+        for res in installed(name):
+            shutil.rmtree(os.path.join(THEMES, res, name))
+            print(f"removed {res}/{name}")
+    if not running():
+        fix_state()
+
+
+def running():
+    """SimpleMenu open (it writes its stale state when it quits): leave the state to fix-state at its next start."""
+    for pid in os.listdir("/proc"):
+        try:
+            if pid.isdigit() and open(f"/proc/{pid}/comm").read().strip() == "simplemenu":
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def main():
+    args = sys.argv[1:]
+    if not args or args[0] in ("-h", "--help"):
+        print(__doc__.strip()); return
+    if args[0] == "list":
+        cmd_list("--tsv" in args[1:])
+    elif args[0] == "install" and args[1:]:
+        cmd_install(args[1:])
+    elif args[0] == "remove" and args[1:]:
+        cmd_remove(args[1:])
+    elif args[0] == "fix-state":
+        fix_state()
+    else:
+        sys.exit(__doc__.strip())
+
+
+if __name__ == "__main__":
+    main()

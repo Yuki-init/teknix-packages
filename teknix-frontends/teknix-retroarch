@@ -1,0 +1,39 @@
+#!/bin/sh
+# RetroArch's own menu as the handheld front end (TEKNIX_FRONTEND=teknix-retroarch, teknix-tools > Frontend &
+# desktop): playlists from the ES-DE setup (teknix-retroarch-sync), then RetroArch with no game.
+# RetroArch quitting would end handheld mode, so:
+#   quit while a game runs (Hotkey + Start): RetroArch starts again, back in its menu
+#   quit from the menu (Main Menu > Quit RetroArch): TekNix Tools opens (frontend, desktop mode, Wi-Fi, ...);
+#     closing it starts RetroArch again
+# "A game runs" = a libretro core is loaded in RetroArch's process, looked at every second.
+# Some cores hang when RetroArch unloads them on Close Content (Dolphin: RetroArch waits on a lock forever). Under
+# ES-DE that never shows, as RetroArch exits instead. Here: a core loaded and RetroArch's main thread using no CPU
+# for HANG seconds (a game, paused or not, and the menu over it all keep it busy) means hung: it is killed and
+# started again, back in the menu.
+# Log: /tmp/teknix-retroarch-sync.log
+HANG=6
+teknix-retroarch-sync > /tmp/teknix-retroarch-sync.log 2>&1
+while :; do
+	retroarch "$@" &
+	RA=$!
+	trap 'kill $RA 2>/dev/null' TERM INT
+	ingame=0 idle=0 last=
+	while kill -0 $RA 2>/dev/null; do
+		if grep -q '_libretro\.so' /proc/$RA/maps 2>/dev/null; then
+			ingame=1
+			cpu=$(awk '{print $14 + $15}' /proc/$RA/task/$RA/stat 2>/dev/null)
+			if [ -n "$cpu" ] && [ "$cpu" = "$last" ]; then idle=$((idle + 1)); else idle=0; fi
+			last=$cpu
+			if [ $idle -ge $HANG ]; then
+				echo "teknix-retroarch: RetroArch hung with a core loaded (closing a game?): restarting it" >&2
+				kill -9 $RA 2>/dev/null
+			fi
+		else
+			ingame=0 idle=0 last=
+		fi
+		sleep 1
+	done
+	wait $RA
+	[ $ingame = 1 ] && continue
+	teknix-tools
+done

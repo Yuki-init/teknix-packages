@@ -1,0 +1,170 @@
+#!/usr/bin/python3 -I
+"""simplemenu-pad <pid>: the gamepad as the keys SimpleMenu reads (its pc build knows only the keyboard).
+
+Started by teknix-simplemenu next to SimpleMenu (process <pid>); exits when it does. Reads every gamepad (an input
+device with BTN_SOUTH; new ones are picked up) without grabbing it, and sends the keys of SimpleMenu's stock
+config.ini (as on OpenDingux) through a uinput keyboard. While SimpleMenu has a child process (a game, an
+emulator, Tools) it sends nothing, so the game does not get keys on top of its own gamepad input.
+
+  A (east) = Left Ctrl   B (south) = Left Alt   X (north) = Space   Y (west) = Left Shift
+  L1 = Tab   R1 = Backspace   L2 = Page Up   R2 = Page Down   Start = Enter   Select = Esc
+  D-pad, hat and left stick = arrows
+"""
+import array, ctypes, fcntl, glob, os, select, struct, sys, time
+
+EV_SYN, EV_KEY, EV_ABS = 0, 1, 3
+BTN_SOUTH = 0x130
+BTN = {0x131: 29, 0x130: 56, 0x133: 57, 0x134: 42,      # A B X Y -> LCtrl LAlt Space LShift (east/south/north/west)
+       0x136: 15, 0x137: 14, 0x138: 104, 0x139: 109,     # TL TR TL2 TR2 -> Tab Backspace PgUp PgDn
+       0x13b: 28, 0x13a: 1,                               # Start Select -> Enter Esc
+       0x220: 103, 0x221: 108, 0x222: 105, 0x223: 106}    # D-pad -> Up Down Left Right
+UP, DOWN, LEFT, RIGHT, PGUP, PGDN = 103, 108, 105, 106, 104, 109
+ABS_X, ABS_Y, ABS_Z, ABS_RZ, ABS_HAT0X, ABS_HAT0Y = 0, 1, 2, 5, 0x10, 0x11
+EVENT = struct.Struct("llHHi")
+RESCAN = 3.0
+CHILD_CHECK = 0.5
+
+# <linux/uinput.h>
+UI_DEV_CREATE, UI_DEV_DESTROY = 0x5501, 0x5502
+UI_SET_EVBIT, UI_SET_KEYBIT = 0x40045564, 0x40045565
+UI_DEV_SETUP = 0x405C5503  # struct uinput_setup: input_id (4 x u16), name[80], u32 ff_effects_max
+EVIOCGABS = lambda a: 0x80184540 + a  # struct input_absinfo: 6 x s32
+
+
+def log(msg):
+    print(f"simplemenu-pad: {msg}", file=sys.stderr, flush=True)
+
+
+def caps(ev, kind):
+    try:
+        words = open(f"/sys/class/input/{ev}/device/capabilities/{kind}").read().split()
+    except OSError:
+        return 0
+    bits = 0
+    for w in words:
+        bits = (bits << 64) | int(w, 16)
+    return bits
+
+
+class Pad:
+    def __init__(self, path):
+        self.fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+        self.path = path
+        self.mid = {}  # abs axis -> (low threshold, high threshold)
+        ev = os.path.basename(path)
+        absbits = caps(ev, "abs")
+        for a in (ABS_X, ABS_Y, ABS_Z, ABS_RZ):
+            if absbits >> a & 1:
+                buf = array.array("i", [0] * 6)
+                try:
+                    fcntl.ioctl(self.fd, EVIOCGABS(a), buf)
+                except OSError:
+                    continue
+                lo, hi = buf[1], buf[2]
+                if a in (ABS_Z, ABS_RZ):  # triggers: pressed past half way
+                    self.mid[a] = (None, lo + (hi - lo) // 2)
+                else:  # stick: past 60 % from the centre
+                    c, r = (lo + hi) // 2, (hi - lo) // 2
+                    self.mid[a] = (c - r * 6 // 10, c + r * 6 // 10)
+
+
+class Keys:
+    def __init__(self):
+        self.fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
+        fcntl.ioctl(self.fd, UI_SET_EVBIT, EV_KEY)
+        for k in set(BTN.values()):
+            fcntl.ioctl(self.fd, UI_SET_KEYBIT, k)
+        setup = struct.pack("HHHH80sI", 0x06, 0x1209, 0x5e4d, 1, b"TekNix SimpleMenu keys", 0)
+        fcntl.ioctl(self.fd, UI_DEV_SETUP, setup)
+        fcntl.ioctl(self.fd, UI_DEV_CREATE)
+        self.down = {}  # key -> set of sources holding it
+
+    def emit(self, key, value):
+        t = time.time()
+        sec, usec = int(t), int((t % 1) * 1e6)
+        os.write(self.fd, EVENT.pack(sec, usec, EV_KEY, key, value) + EVENT.pack(sec, usec, EV_SYN, 0, 0))
+
+    def set(self, key, source, on):
+        holders = self.down.setdefault(key, set())
+        was = bool(holders)
+        (holders.add if on else holders.discard)(source)
+        if bool(holders) != was:
+            self.emit(key, 1 if holders else 0)
+
+    def release_all(self):
+        for key, holders in self.down.items():
+            if holders:
+                holders.clear()
+                self.emit(key, 0)
+
+
+def has_children(pid):
+    me = str(pid)
+    for st in glob.glob("/proc/[0-9]*/stat"):
+        try:
+            data = open(st).read()
+        except OSError:
+            continue
+        rest = data[data.rfind(")") + 2:].split()
+        if len(rest) > 1 and rest[1] == me:
+            return True
+    return False
+
+
+def main():
+    pid = int(sys.argv[1])
+    keys = Keys()
+    pads = {}
+    next_scan = next_check = 0.0
+    busy = False
+    while os.path.exists(f"/proc/{pid}"):
+        now = time.monotonic()
+        if now >= next_scan:
+            for path in sorted(glob.glob("/sys/class/input/event*")):
+                dev = f"/dev/input/{os.path.basename(path)}"
+                if dev not in pads and caps(os.path.basename(path), "key") >> BTN_SOUTH & 1:
+                    try:
+                        pads[dev] = Pad(dev)
+                        log(f"using {dev} ({open(path + '/device/name').read().strip()})")
+                    except OSError as e:
+                        log(f"{dev}: {e}")
+            next_scan = now + RESCAN
+        if now >= next_check:
+            b = has_children(pid)
+            if b and not busy:
+                keys.release_all()
+            busy, next_check = b, now + CHILD_CHECK
+        ready, _, _ = select.select([p.fd for p in pads.values()], [], [], min(RESCAN, CHILD_CHECK))
+        for p in [p for p in pads.values() if p.fd in ready]:
+            try:
+                data = os.read(p.fd, EVENT.size * 64)
+            except OSError:
+                data = b""
+            if not data:
+                log(f"{p.path} gone")
+                os.close(p.fd)
+                del pads[p.path]
+                continue
+            if busy:
+                continue
+            for off in range(0, len(data) - EVENT.size + 1, EVENT.size):
+                _, _, typ, code, value = EVENT.unpack_from(data, off)
+                if typ == EV_KEY and code in BTN and value != 2:
+                    keys.set(BTN[code], (p.path, code), value == 1)
+                elif typ == EV_ABS and code in (ABS_HAT0X, ABS_HAT0Y):
+                    neg, pos = (LEFT, RIGHT) if code == ABS_HAT0X else (UP, DOWN)
+                    keys.set(neg, (p.path, "hat", code), value < 0)
+                    keys.set(pos, (p.path, "hat", code), value > 0)
+                elif typ == EV_ABS and code in p.mid:
+                    lo, hi = p.mid[code]
+                    if code in (ABS_Z, ABS_RZ):
+                        keys.set(PGUP if code == ABS_Z else PGDN, (p.path, "trig", code), value > hi)
+                    else:
+                        neg, pos = (LEFT, RIGHT) if code == ABS_X else (UP, DOWN)
+                        keys.set(neg, (p.path, "stick", code), value < lo)
+                        keys.set(pos, (p.path, "stick", code), value > hi)
+    keys.release_all()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
