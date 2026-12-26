@@ -40,3 +40,6 @@ CLAUDE.local.md
 .roo/
 .cline/
 .clinerules
+
+# Python byte code
+__pycache__/
