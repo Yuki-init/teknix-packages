@@ -11,7 +11,8 @@ from the Arch Linux ARM repos or doesn't work there as packaged, plus TekNix's o
 | `gamescope-rp4` | gamescope | Gamescope, patched for the RP4 Pro |
 | `mangohud-rp4` | mangohud | Performance overlay |
 | `fex-emu-rp4` | fex-emu-rp4 | FEX, x86 emulation for PC games |
-| `proton-ge-rp4` | proton-ge-rp4 | Proton GE for FEX |
+| `proton-ge-rp4` | proton-ge-rp4 | GE-Proton, arm64 build (Windows games) |
+| `heroic` | heroic-games-launcher-bin | Heroic Games Launcher (GOG, Epic, Amazon), upstream's arm64 build repackaged |
 | `pegasus-frontend` | pegasus-frontend | Pegasus frontend (Qt 5) |
 | `pegasus-themes` | pegasus-themes | Pegasus themes: gameOS, Sleipnir, shinretro, Library, Flixnet |
 | `skyscraper` | skyscraper | Skyscraper game scraper (artwork for ES-DE and Pegasus, teknix-scrape) |
@@ -31,6 +32,21 @@ from the Arch Linux ARM repos or doesn't work there as packaged, plus TekNix's o
 Builds run with makepkg in the Arch Linux ARM build container (`TEKNIX_TOOLCHAIN`, default: the RP4 project's
 container) through systemd-nspawn, so they need sudo. Packages go to `out/`, logs to `log/`. Both are left out of git.
 The TekNix image builder finds the packages through `TEKNIX_PACKAGES`, default `../teknix-packages/out`.
+
+## The [teknix] repo
+
+`repo.sh` makes TekNix's pacman repo from the newest builds of the packages `repo.txt` names, signs them and puts
+them up as the files of this repo's GitHub release `repo-aarch64`, which TekNix devices use as
+`Server = https://github.com/Yuki-init/teknix-packages/releases/download/repo-aarch64`.
+
+```
+./repo.sh key       once: makes the signing key and writes its public half to ../teknix/keys/ (commit it there)
+./repo.sh build     signs and makes the database in out/repo/
+./repo.sh publish   build, then upload (gh)
+```
+
+The signing key lives in `TEKNIX_GNUPG` (default `../teknix-signing`, outside every git repo): back it up, and never
+commit it.
 
 ## Licence
 
