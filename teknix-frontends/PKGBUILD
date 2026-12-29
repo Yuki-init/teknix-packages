@@ -5,20 +5,22 @@
 #   teknix-frontend-simplemenu  teknix-simplemenu (+ sync, gamepad helper, theme downloader)
 #   teknix-frontend-retroarch   teknix-retroarch (RetroArch's own menu, + playlist sync)
 #   teknix-frontend-yukilaunch  teknix-yukilaunch (YukiLaunch, which reads the ES-DE setup itself)
+#   teknix-frontend-pegasus     teknix-pegasus (Pegasus, its lists from teknix-pegasus-sync at each start)
 # A frontend is chosen in teknix-tools > Frontend & desktop (TEKNIX_FRONTEND).
 pkgbase=teknix-frontends
-pkgname=(teknix-frontend-common teknix-frontend-simplemenu teknix-frontend-retroarch teknix-frontend-yukilaunch)
+pkgname=(teknix-frontend-common teknix-frontend-simplemenu teknix-frontend-retroarch teknix-frontend-yukilaunch
+         teknix-frontend-pegasus)
 pkgver=0.1.0
-pkgrel=4
+pkgrel=5
 _esde=3.5.0
 arch=(any)
 url="https://es-de.org"
 license=(MIT)
 source=("https://packages.es-de.org/release/${_esde}/es-de-frontend-${_esde}.tar.gz"
         esde_setup.py teknix-simplemenu teknix-simplemenu-sync teknix-simplemenu-themes simplemenu-pad
-        teknix-retroarch teknix-retroarch-sync 70-teknix-uinput.rules teknix-yukilaunch)
+        teknix-retroarch teknix-retroarch-sync 70-teknix-uinput.rules teknix-yukilaunch teknix-pegasus)
 noextract=("es-de-frontend-${_esde}.tar.gz")
-md5sums=('5e369db5235c1c4722a2e2c8230cd978' SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
+md5sums=('5e369db5235c1c4722a2e2c8230cd978' SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP SKIP)
 
 prepare() {
   # only the system definitions and MAME name lists (data, MIT like ES-DE), not ES-DE's sources
@@ -56,4 +58,11 @@ package_teknix-frontend-yukilaunch() {
   pkgdesc="TekNix frontends: YukiLaunch as the handheld front end"
   depends=(teknix-frontend-common yukilaunch)
   install -Dm755 teknix-yukilaunch "$pkgdir/usr/bin/teknix-yukilaunch"
+}
+
+package_teknix-frontend-pegasus() {
+  pkgdesc="TekNix frontends: Pegasus as the handheld front end (game lists from ES-DE)"
+  depends=(teknix-frontend-common pegasus-frontend)
+  optdepends=('pegasus-themes: more Pegasus themes')
+  install -Dm755 teknix-pegasus "$pkgdir/usr/bin/teknix-pegasus"
 }

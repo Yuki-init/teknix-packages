@@ -1,0 +1,5 @@
+#!/bin/sh
+# Pegasus as the handheld front end (TEKNIX_FRONTEND=teknix-pegasus, chosen in teknix-tools > Frontend):
+# refresh its game lists from the ES-DE setup, then start it. Sync output: /tmp/teknix-pegasus-sync.log
+teknix-pegasus-sync > /tmp/teknix-pegasus-sync.log 2>&1
+exec pegasus-fe "$@"
