@@ -1,6 +1,7 @@
-# The packages of the [teknix] repo (./repo.sh): the newest build in out/ of each. For now the optional
-# components' packages (teknix: /usr/share/teknix/components); TekNix's other builds come in with updates.
+# The packages of the [teknix] repo (./repo.sh): the newest build in out/ of each. The optional
+# components' packages (teknix: /usr/share/teknix/components), and YukiLaunch; TekNix's other builds come in with updates.
 # name                         recipe
 fex-emu-rp4                    fex-emu-rp4
 proton-ge-rp4                  proton-ge-rp4
 heroic-games-launcher-bin      heroic
+yukilaunch                     yukilaunch
