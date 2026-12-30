@@ -4,6 +4,8 @@
 # system files come from teknix-frontend-common. Quitting it ends the session, which starts it again.
 [ -f /usr/share/es-de/resources/systems/linux/es_systems.xml ] ||
 	export ESDE_RESOURCES_DIR=/usr/share/teknix/es-de/resources
-# native Wayland under sway or gamescope; Qt Quick's GL ES renderer (Panfrost, Valkyrie GL)
-export QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-wayland} QSG_RHI_BACKEND=${QSG_RHI_BACKEND:-opengl}
+# native Wayland where the session offers it (sway); X11 under gamescope, which gives its clients no WAYLAND_DISPLAY
+# (Qt aborts there with the wayland platform). Qt Quick's GL ES renderer (Panfrost, Valkyrie GL).
+[ -n "$WAYLAND_DISPLAY" ] && qpa=wayland || qpa=xcb
+export QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-$qpa} QSG_RHI_BACKEND=${QSG_RHI_BACKEND:-opengl}
 exec yukilaunch "$@"

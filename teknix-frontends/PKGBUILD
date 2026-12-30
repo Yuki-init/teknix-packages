@@ -11,7 +11,7 @@ pkgbase=teknix-frontends
 pkgname=(teknix-frontend-common teknix-frontend-simplemenu teknix-frontend-retroarch teknix-frontend-yukilaunch
          teknix-frontend-pegasus)
 pkgver=0.1.0
-pkgrel=5
+pkgrel=6
 _esde=3.5.0
 arch=(any)
 url="https://es-de.org"
