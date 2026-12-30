@@ -1,0 +1,24 @@
+# YukiLaunch's colour themes (themes/ in its repo), apart from the yukilaunch package: a new or changed theme needs
+# only this package, which compiles nothing. To update: push the theme, set _commit to it and raise pkgver (the date;
+# a second one on the same day raises pkgrel).
+pkgname=yukilaunch-themes
+pkgver=20261230
+pkgrel=1
+pkgdesc="Colour themes for YukiLaunch: Catppuccin, Solarized, Gruvbox, Nord, Dracula and more"
+arch=(any)
+url="https://github.com/Yuki-init/YukiLaunch"
+license=(MIT)
+makedepends=(git python)
+_commit=2f1f68b22bdd9be5526c4adeb000dfcd9b8d7dcd
+source=("yukilaunch::git+https://github.com/Yuki-init/YukiLaunch.git#commit=$_commit")
+md5sums=(SKIP)
+
+build() {
+  python yukilaunch/tests/themes.py # stops the build if a theme is broken or hard to read
+}
+
+package() {
+  install -d "$pkgdir/usr/share/yukilaunch"
+  cp -r --no-preserve=ownership yukilaunch/themes "$pkgdir/usr/share/yukilaunch/"
+  install -Dm644 yukilaunch/LICENSE "$pkgdir/usr/share/licenses/yukilaunch-themes/LICENSE"
+}

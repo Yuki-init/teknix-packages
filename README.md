@@ -21,6 +21,7 @@ from the Arch Linux ARM repos or doesn't work there as packaged, plus TekNix's o
 | `simplemenu` | simplemenu | SimpleMenu, a minimal SDL launcher (pc target: 640x480, aspect fit, theme scale, stays open while a game runs) |
 | `teknix-frontend-common`, `-simplemenu`, `-retroarch`, `-yukilaunch` | teknix-frontends | TekNix's frontend wrappers: game lists from the ES-DE setup (ES-DE's system files included), SimpleMenu (gamepad, themes), RetroArch's menu and YukiLaunch as frontends |
 | `yukilaunch` | yukilaunch | [YukiLaunch](https://github.com/Yuki-init/YukiLaunch), a Qt 6 Quick launcher for handhelds that reads ES-DE's data |
+| `yukilaunch-themes` | yukilaunch-themes | YukiLaunch's colour themes: no compiling, so a theme change builds in seconds |
 | `teknix-portmaster` | teknix-portmaster | PortMaster's TekNix glue: installs PortMaster on first start, runs it and its ports without root (squashfuse), /roms link, the ports' runtime libraries as dependencies |
 
 ## Building

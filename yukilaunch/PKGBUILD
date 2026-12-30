@@ -3,14 +3,15 @@
 # The TekNix frontend wrapper is teknix-frontend-yukilaunch (teknix-frontends).
 pkgname=yukilaunch
 pkgver=0.1.0
-pkgrel=5
+pkgrel=9
 pkgdesc="Game launcher for handhelds: one layout from 640x480 to 1440p, dual-screen aware, reads ES-DE's data"
 arch=(aarch64)
 url="https://github.com/Yuki-init/YukiLaunch"
 license=(MIT)
 depends=(qt6-base qt6-declarative qt6-svg qt6-imageformats qt6-wayland sdl3)  # imageformats: WebP art in ES-DE themes
+optdepends=('mpv: music and videos' 'yukilaunch-themes: more colour themes')
 makedepends=(cmake git)
-_commit=3340d2065050790c00a55ffa24ed17cf4ea6d594
+_commit=8c883a40c95ea2c9cab726f004bc171709808338
 source=("yukilaunch-$pkgver::git+https://github.com/Yuki-init/YukiLaunch.git#commit=$_commit")
 md5sums=(SKIP)
 
@@ -21,6 +22,7 @@ build() {
 
 package() {
   DESTDIR="$pkgdir" cmake --install build
+  rm -r "$pkgdir/usr/share/yukilaunch/themes"  # in yukilaunch-themes, so that a theme needs no rebuild of this
   install -Dm644 -t "$pkgdir/usr/share/doc/yukilaunch" "yukilaunch-$pkgver/README.md" "yukilaunch-$pkgver/docs/DESIGN.md"
   install -Dm644 "yukilaunch-$pkgver/packaging/teknix/rgds-config.ini" "$pkgdir/usr/share/yukilaunch/rgds-config.ini"
 }
