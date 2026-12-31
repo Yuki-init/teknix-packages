@@ -7,7 +7,7 @@
 # The depends are what PortMaster's GUI (PySDL2) and its ports expect a handheld firmware to have.
 pkgname=teknix-portmaster
 pkgver=0.1.0
-pkgrel=3
+pkgrel=4
 pkgdesc="TekNix: PortMaster (installed on first start) for the handheld frontends, without root"
 arch=(any)
 url="https://portmaster.games"

@@ -33,6 +33,10 @@ get_controls() {
   sdl_controllerconfig="$(< "$SDL_GAMECONTROLLERCONFIG_FILE")"
 }
 
+# Quit a port with Home + Start, as every game on TekNix: boards with a Home button say so in this file ("guide", SDL's
+# name for it). Without it gptokeyb's own default holds: Select + Start, which is TekNix's quit on the other boards.
+[ -s /etc/teknix/portmaster/hotkey ] && export HOTKEY="$(< /etc/teknix/portmaster/hotkey)"
+
 # Mono ports (the mono-6.12 runtime, e.g. YKnytt): libmonosgen carries its own copy of LLVM's symbols. When Mesa
 # then loads the system libLLVM for the GPU driver, libLLVM's start-up code binds to Mono's copies and crashes
 # (SIGSEGV in llvm::RegisterPassParser). Loading the system libLLVM first lets it keep its own. Only for ports
