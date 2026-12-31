@@ -2,14 +2,14 @@
 # only this package, which compiles nothing. To update: push the theme, set _commit to it and raise pkgver (the date;
 # a second one on the same day raises pkgrel).
 pkgname=yukilaunch-themes
-pkgver=20261230
+pkgver=20261231
 pkgrel=1
 pkgdesc="Colour themes for YukiLaunch: Catppuccin, Solarized, Gruvbox, Nord, Dracula and more"
 arch=(any)
 url="https://github.com/Yuki-init/YukiLaunch"
 license=(MIT)
 makedepends=(git python)
-_commit=2f1f68b22bdd9be5526c4adeb000dfcd9b8d7dcd
+_commit=8d9d60a9aa8cd6ea25927e03d052e210c5e4d983
 source=("yukilaunch::git+https://github.com/Yuki-init/YukiLaunch.git#commit=$_commit")
 md5sums=(SKIP)
 

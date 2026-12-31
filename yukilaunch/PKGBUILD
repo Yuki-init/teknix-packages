@@ -3,21 +3,21 @@
 # The TekNix frontend wrapper is teknix-frontend-yukilaunch (teknix-frontends).
 pkgname=yukilaunch
 pkgver=0.1.0
-pkgrel=12
+pkgrel=18
 pkgdesc="Game launcher for handhelds: one layout from 640x480 to 1440p, dual-screen aware, reads ES-DE's data"
 arch=(aarch64)
 url="https://github.com/Yuki-init/YukiLaunch"
 license=(MIT)
-depends=(qt6-base qt6-declarative qt6-svg qt6-imageformats qt6-wayland sdl3 xz zlib zstd)  # imageformats: WebP art and photos
+depends=(qt6-base qt6-declarative qt6-svg qt6-imageformats qt6-wayland sdl3 qrencode xz zlib zstd)  # imageformats: WebP art and photos; qrencode: the store's code to scan
 optdepends=('mpv: music, videos and sounds from games' 'yukilaunch-themes: more colour themes')
 makedepends=(cmake git)
-_commit=dcb650846d0ff377c5dccb8263d30ce4e8801dad
+_commit=675af89a611d583afa2614315ed8ab580405ebd2
 source=("yukilaunch-$pkgver::git+https://github.com/Yuki-init/YukiLaunch.git#commit=$_commit")
 md5sums=(SKIP)
 
 build() {
   cmake -S "yukilaunch-$pkgver" -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
-  cmake --build build
+  cmake --build build -j"$(nproc)"
 }
 
 package() {
