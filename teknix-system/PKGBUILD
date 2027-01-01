@@ -7,7 +7,7 @@
 # Not in here: the kernel, its modules and the RP4 Pro's GPU driver, which have to match each other and the boot loader,
 # and the files the image builder writes for a card (fstab, repart.d).
 pkgbase=teknix-system
-pkgname=(teknix-system-rp4pro teknix-system-rgds teknix-system-anbernic-h700)
+pkgname=(teknix-system-rp4pro teknix-system-rgds teknix-system-rgb30 teknix-system-anbernic-h700)
 pkgver=20270102
 pkgrel=1
 arch=(any)
@@ -51,4 +51,5 @@ _system() {
 
 package_teknix-system-rp4pro() { _system rp4pro; }
 package_teknix-system-rgds() { _system rgds; }
+package_teknix-system-rgb30() { _system rgb30; }
 package_teknix-system-anbernic-h700() { _system anbernic-h700; }

@@ -5,6 +5,7 @@
 # TekNix's scripts, services and settings, one per board
 teknix-system-rp4pro                 teknix-system
 teknix-system-rgds                   teknix-system
+teknix-system-rgb30                  teknix-system
 teknix-system-anbernic-h700          teknix-system
 teknix-branding                      teknix-branding
 # RetroArch cores
