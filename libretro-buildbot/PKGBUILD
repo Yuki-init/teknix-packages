@@ -1,0 +1,73 @@
+# RetroArch cores as libretro's buildbot builds them, for those the repos lack or whose package fails on our devices
+# (Dolphin's crashes: its glslang clashes with RetroArch's). Nothing is compiled here. They go to /usr/lib/libretro, the
+# core folder RetroArch is set to, so pacman updates them like any other core.
+# The buildbot keeps only its newest nightly, so the .so files are not a source= that can be fetched again: ./update.sh
+# gets them, writes cores.sha256 and sets pkgver. They are not in git; the builds of a version stay in out/ and in the
+# [teknix] repo. Update only what you then test on a device.
+pkgbase=libretro-buildbot
+pkgname=(libretro-dolphin-buildbot libretro-mame2003-plus-buildbot libretro-pcsx-rearmed-buildbot
+         libretro-beetle-ngp-buildbot libretro-melondsds-buildbot libretro-mesen-buildbot
+         libretro-beetle-pce-buildbot libretro-beetle-supergrafx-buildbot)
+pkgver=20261231   # the day of the newest core in it
+pkgrel=1
+arch=(aarch64)
+url="https://buildbot.libretro.com/nightly/linux/aarch64/latest"
+options=(!strip !debug)
+source=(cores.sha256)
+sha256sums=(SKIP)
+
+prepare() {
+  local so; for so in $(awk '{print $2}' cores.sha256); do
+    [ -f "$startdir/$so" ] || { echo "no $so here: ./update.sh"; return 1; }
+    cp "$startdir/$so" "$srcdir/"
+  done
+  sha256sum -c cores.sha256
+}
+
+# _core <core> <package of the repos with the same file> <what it is>
+_core() {
+  pkgdesc="$3 (libretro core, buildbot build)"
+  conflicts=("$2"); provides=("$2")
+  install -Dm644 "$1_libretro.so" "$pkgdir/usr/lib/libretro/$1_libretro.so"
+}
+
+package_libretro-dolphin-buildbot() {
+  license=(GPL-2.0-or-later)
+  depends=(libretro-core-info gcc-libs libglvnd libusb libx11 libxi systemd-libs xz)
+  _core dolphin libretro-dolphin "Dolphin: GameCube and Wii"
+}
+package_libretro-mame2003-plus-buildbot() {
+  license=(custom:MAME)
+  depends=(libretro-core-info glibc)
+  _core mame2003_plus libretro-mame2003-plus "MAME 2003-Plus: arcade"
+}
+package_libretro-pcsx-rearmed-buildbot() {
+  license=(GPL-2.0-or-later)
+  depends=(libretro-core-info glibc)
+  _core pcsx_rearmed libretro-pcsx-rearmed "PCSX ReARMed: PlayStation"
+}
+package_libretro-beetle-ngp-buildbot() {
+  license=(GPL-2.0-or-later)
+  depends=(libretro-core-info gcc-libs)
+  _core mednafen_ngp libretro-beetle-ngp "Beetle NeoPop: Neo Geo Pocket (Color)"
+}
+package_libretro-melondsds-buildbot() {
+  license=(GPL-3.0-or-later)
+  depends=(libretro-core-info gcc-libs)
+  _core melondsds libretro-melondsds "melonDS DS: Nintendo DS"
+}
+package_libretro-mesen-buildbot() {
+  license=(GPL-3.0-or-later)
+  depends=(libretro-core-info gcc-libs)
+  _core mesen libretro-mesen "Mesen: NES and Famicom Disk System"
+}
+package_libretro-beetle-pce-buildbot() {
+  license=(GPL-2.0-or-later)
+  depends=(libretro-core-info glibc)
+  _core mednafen_pce libretro-beetle-pce "Beetle PCE: PC Engine and SuperGrafx"
+}
+package_libretro-beetle-supergrafx-buildbot() {
+  license=(GPL-2.0-or-later)
+  depends=(libretro-core-info gcc-libs)
+  _core mednafen_supergrafx libretro-beetle-supergrafx "Beetle SuperGrafx: SuperGrafx"
+}

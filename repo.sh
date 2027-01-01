@@ -2,7 +2,7 @@
 # The [teknix] pacman repo: the newest build in out/ of every package repo.txt names, signed, put up as the files of
 # the GitHub release "repo-aarch64" of this repo (a pacman Server needs only plain files at one URL):
 #   Server = https://github.com/Yuki-init/teknix-packages/releases/download/repo-aarch64
-# TekNix devices use it for the optional components (teknix-component) and, later, for updates (docs/PLAN.md).
+# TekNix devices get everything TekNix adds from it: updates (teknix-update) and optional components (teknix-component).
 #   ./repo.sh key       makes the signing key once (in $TEKNIX_GNUPG) and writes its public half to the teknix repo
 #                       (keys/teknix-packages.asc), from where the image builder trusts it. The secret half never
 #                       leaves $TEKNIX_GNUPG: keep a backup of that folder, and never put it in git.
@@ -36,6 +36,12 @@ K=$(keyid); [ -n "$K" ] || { echo "no signing key in $GNUPGHOME: ./repo.sh key";
 [ -f "$TEKNIX/keys/teknix-packages.fpr" ] && [ "$(cat "$TEKNIX/keys/teknix-packages.fpr")" = "$K" ] \
   || { echo "keys/teknix-packages.fpr in $TEKNIX is not this key ($K): ./repo.sh key"; exit 1; }
 mapfile -t NAMES < <(sed 's/#.*//' "$T/repo.txt" | awk 'NF{print $1}')
+for l in "$TEKNIX"/{base,profiles/*,boards/*}/local-packages.txt; do
+  [ -f "$l" ] || continue
+  for n in $(sed 's/#.*//' "$l" | awk 'NF{print $1}'); do
+    printf '%s\n' "${NAMES[@]}" | grep -qx "$n" || { echo "$n (${l#"$TEKNIX"/}) is not in repo.txt: devices would never get its updates"; exit 1; }
+  done
+done
 rm -rf "$R"; mkdir -p "$R"
 for n in "${NAMES[@]}"; do
   f=$(ls -t "$T/out/$n"-[0-9]*-*.pkg.tar.* 2>/dev/null | grep -v '\.sig$' | head -1 || true)

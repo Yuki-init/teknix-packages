@@ -1,0 +1,54 @@
+# TekNix's own scripts, services and settings, one package per board: the overlays of the teknix repo's layers (base, the
+# board's profiles, the board; a later one's file wins), board.conf, and the layers' home files for teknix-desktop-switch.
+# The image builder installs it and checks that it is the tree it builds from. It depends on every package TekNix builds
+# for the board, so one added later reaches devices with the next update.
+# To update: commit in teknix, set _commit to it, raise pkgver (the date; a second one that day raises pkgrel), and
+# ./build.sh -r teknix-system. Push teknix before publishing the repo.
+# Not in here: the kernel, its modules and the RP4 Pro's GPU driver, which have to match each other and the boot loader,
+# and the files the image builder writes for a card (fstab, repart.d).
+pkgbase=teknix-system
+pkgname=(teknix-system-rp4pro teknix-system-rgds teknix-system-anbernic-h700)
+pkgver=20270102
+pkgrel=1
+arch=(any)
+url="https://github.com/Yuki-init/teknix"
+license=(GPL-2.0-or-later)
+makedepends=(git)
+options=(!strip !zipman)
+_commit=71a2f5c6afdd925a0c953b0bdfe5c6fbdef31fdf
+source=("teknix::git+https://github.com/Yuki-init/teknix.git#commit=$_commit")
+sha256sums=(SKIP)
+
+_list() { sed 's/#.*//' "$1" | awk 'NF{print $1}'; }
+
+_system() {
+  local b=$1 T=$srcdir/teknix l f; local PROFILES BOARD_NAME
+  eval "$(grep -E '^(PROFILES|BOARD_NAME)=' "$T/boards/$b/board.conf")"
+  local layers=("$T/base"); for l in $PROFILES; do layers+=("$T/profiles/$l"); done; layers+=("$T/boards/$b")
+  pkgdesc="TekNix's scripts, services and settings for the $BOARD_NAME"
+  provides=(teknix-system); conflicts=(teknix-system); install=teknix-system.install
+  install -d "$pkgdir/etc/teknix" "$pkgdir/usr/share/teknix/home"
+  depends=()
+  for l in "${layers[@]}"; do
+    [ ! -d "$l/overlay" ] || cp -a --no-preserve=ownership "$l/overlay/." "$pkgdir/"
+    [ ! -d "$l/home" ] || cp -a --no-preserve=ownership "$l/home/." "$pkgdir/usr/share/teknix/home/"
+    [ ! -f "$l/local-packages.txt" ] || depends+=($(_list "$l/local-packages.txt"))
+  done
+  install -m644 "$T/boards/$b/board.conf" "$pkgdir/etc/teknix/board.conf"
+  # what TekNix itself needs, never removed when the desktop is switched (teknix-desktop-switch)
+  for l in "${layers[@]}"; do
+    for f in packages.txt local-packages.txt; do [ ! -f "$l/$f" ] || _list "$l/$f"; done
+  done | { cat; echo "teknix-system-$b"; } | sort -u > "$pkgdir/usr/share/teknix/protected-packages"
+  # modes as the packages that own these folders have them
+  chmod -R u=rwX,go=rX "$pkgdir"
+  [ ! -d "$pkgdir/etc/sudoers.d" ] || { chmod 750 "$pkgdir/etc/sudoers.d"; chmod 440 "$pkgdir"/etc/sudoers.d/*; }
+  [ ! -d "$pkgdir/etc/polkit-1/rules.d" ] || chmod 750 "$pkgdir/etc/polkit-1/rules.d"
+  # settings a user may have changed: an update puts its version next to theirs (.pacnew). TekNix's units, rules and
+  # hooks belong to its scripts and are always replaced (change a unit with a drop-in).
+  backup=($(cd "$pkgdir" && find etc -type f | grep -vE \
+    '^etc/(systemd/(system|user)|polkit-1|udev|pacman\.d|sudoers\.d|profile\.d|tmpfiles\.d)/|^etc/teknix/board\.conf$' | sort))
+}
+
+package_teknix-system-rp4pro() { _system rp4pro; }
+package_teknix-system-rgds() { _system rgds; }
+package_teknix-system-anbernic-h700() { _system anbernic-h700; }

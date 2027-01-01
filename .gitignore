@@ -8,6 +8,8 @@
 *.tar.xz
 *.tar.zst
 *.zip
+# libretro-buildbot's cores (update.sh)
+/libretro-buildbot/*.so
 
 # Editors and IDEs
 .vscode/

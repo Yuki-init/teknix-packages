@@ -1,8 +1,42 @@
-# The packages of the [teknix] repo (./repo.sh): the newest build in out/ of each. The optional
-# components' packages (teknix: /usr/share/teknix/components), YukiLaunch and the PortMaster glue; TekNix's other builds come in with updates.
-# name                         recipe
-fex-emu-rp4                    fex-emu-rp4
-proton-ge-rp4                  proton-ge-rp4
-heroic-games-launcher-bin      heroic
-yukilaunch                     yukilaunch
-teknix-portmaster              teknix-portmaster
+# The packages of the [teknix] repo (./repo.sh): the newest build in out/ of each. Everything TekNix adds to a device is
+# here, so that pacman updates it: repo.sh stops if a package the images install (teknix: local-packages.txt) is missing.
+# Only PortMaster itself and its ports are not: PortMaster updates those (teknix-portmaster is only its glue).
+# name                               recipe
+# TekNix's scripts, services and settings, one per board
+teknix-system-rp4pro                 teknix-system
+teknix-system-rgds                   teknix-system
+teknix-system-anbernic-h700          teknix-system
+teknix-branding                      teknix-branding
+# RetroArch cores
+libretro-dolphin-buildbot            libretro-buildbot
+libretro-mame2003-plus-buildbot      libretro-buildbot
+libretro-pcsx-rearmed-buildbot       libretro-buildbot
+libretro-beetle-ngp-buildbot         libretro-buildbot
+libretro-melondsds-buildbot          libretro-buildbot
+libretro-mesen-buildbot              libretro-buildbot
+libretro-beetle-pce-buildbot         libretro-buildbot
+libretro-beetle-supergrafx-buildbot  libretro-buildbot
+# frontends
+freeimage                            freeimage
+emulationstation-de                  es-de-rp4
+pegasus-frontend                     pegasus-frontend
+pegasus-themes                       pegasus-themes
+simplemenu                           simplemenu
+yukilaunch                           yukilaunch
+yukilaunch-themes                    yukilaunch-themes
+teknix-frontend-common               teknix-frontends
+teknix-frontend-pegasus              teknix-frontends
+teknix-frontend-simplemenu           teknix-frontends
+teknix-frontend-retroarch            teknix-frontends
+teknix-frontend-yukilaunch           teknix-frontends
+skyscraper                           skyscraper
+teknix-portmaster                    teknix-portmaster
+# RP4 Pro: patched builds of packages the other repos have too ([teknix] comes first), and the on-screen keyboard.
+# Never take gamescope or mangohud out: devices would get the unpatched ones (teknix-update stops instead).
+gamescope                            gamescope-rp4
+mangohud                             mangohud-rp4
+wvkbd                                wvkbd
+# the optional components' (teknix: /usr/share/teknix/components)
+fex-emu-rp4                          fex-emu-rp4
+proton-ge-rp4                        proton-ge-rp4
+heroic-games-launcher-bin            heroic

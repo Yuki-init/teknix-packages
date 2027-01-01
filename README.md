@@ -22,6 +22,8 @@ from the Arch Linux ARM repos or doesn't work there as packaged, plus TekNix's o
 | `teknix-frontend-common`, `-simplemenu`, `-retroarch`, `-yukilaunch` | teknix-frontends | TekNix's frontend wrappers: game lists from the ES-DE setup (ES-DE's system files included), SimpleMenu (gamepad, themes), RetroArch's menu and YukiLaunch as frontends |
 | `yukilaunch` | yukilaunch | [YukiLaunch](https://github.com/Yuki-init/YukiLaunch), a Qt 6 Quick launcher for handhelds that reads ES-DE's data |
 | `yukilaunch-themes` | yukilaunch-themes | YukiLaunch's colour themes: no compiling, so a theme change builds in seconds |
+| `teknix-system` | teknix-system-rp4pro, -rgds, -anbernic-h700 | TekNix's own scripts, services and settings, one package per board, from the teknix repo |
+| `libretro-buildbot` | libretro-*-buildbot | RetroArch cores as libretro's buildbot builds them, where the repos have none or theirs fails |
 | `teknix-portmaster` | teknix-portmaster | PortMaster's TekNix glue: installs PortMaster on first start, runs it and its ports without root (squashfuse), /roms link, the ports' runtime libraries as dependencies |
 
 ## Building
@@ -31,14 +33,15 @@ from the Arch Linux ARM repos or doesn't work there as packaged, plus TekNix's o
 ```
 
 Builds run with makepkg in the Arch Linux ARM build container (`TEKNIX_TOOLCHAIN`, default: the RP4 project's
-container) through systemd-nspawn, so they need sudo. Packages go to `out/`, logs to `log/`. Both are left out of git.
+container) through systemd-nspawn, so they need sudo; `./build.sh -r <recipe>` builds the ones that compile nothing without it. Packages go to `out/`, logs to `log/`. Both are left out of git.
 The TekNix image builder finds the packages through `TEKNIX_PACKAGES`, default `../teknix-packages/out`.
 
 ## The [teknix] repo
 
 `repo.sh` makes TekNix's pacman repo from the newest builds of the packages `repo.txt` names, signs them and puts
 them up as the files of this repo's GitHub release `repo-aarch64`, which TekNix devices use as
-`Server = https://github.com/Yuki-init/teknix-packages/releases/download/repo-aarch64`.
+`Server = https://github.com/Yuki-init/teknix-packages/releases/download/repo-aarch64`. It holds everything TekNix adds to a device
+(PortMaster itself excepted), and `repo.sh` stops if a package the images install is missing from `repo.txt`.
 
 ```
 ./repo.sh key       once: makes the signing key and writes its public half to ../teknix/keys/ (commit it there)
