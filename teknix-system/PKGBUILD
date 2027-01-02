@@ -9,13 +9,13 @@
 pkgbase=teknix-system
 pkgname=(teknix-system-rp4pro teknix-system-rgds teknix-system-rgb30 teknix-system-anbernic-h700)
 pkgver=20270102
-pkgrel=5
+pkgrel=6
 arch=(any)
 url="https://github.com/Yuki-init/teknix"
 license=(GPL-2.0-or-later)
 makedepends=(git)
 options=(!strip !zipman)
-_commit=792a11f0bdc307e268a99a97195e653bc48a0ada
+_commit=0fdad507a7f2ac1028181861890ab9c31c36488f
 source=("teknix::git+https://github.com/Yuki-init/teknix.git#commit=$_commit")
 sha256sums=(SKIP)
 
